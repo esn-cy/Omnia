@@ -19,6 +19,7 @@ services:
       - '@config.factory'
       - '@plugin.manager.mail'
       - '@renderer'
+      - '@queue'
       - '@logger.factory'
 
   omnia.stripe_service:

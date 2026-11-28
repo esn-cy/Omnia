@@ -6,6 +6,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Mail\MailManagerInterface;
+use Drupal\Core\Queue\QueueFactory;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\omnia\Mail\EmailInterface;
@@ -15,21 +16,27 @@ use ReflectionException;
 
 class EmailService
 {
+    public const string RETRY_QUEUE_NAME = 'omnia_email_retry';
+    public const int RETRY_DELAY_SECONDS = 300;
+
     protected ConfigFactoryInterface $configFactory;
     protected MailManagerInterface $mailManager;
     protected RendererInterface $renderer;
+    protected QueueFactory $queueFactory;
     protected LoggerChannelInterface $logger;
 
     public function __construct(
         ConfigFactoryInterface        $configFactory,
         MailManagerInterface          $mailManager,
         RendererInterface             $renderer,
+        QueueFactory                  $queueFactory,
         LoggerChannelFactoryInterface $loggerFactory,
     )
     {
         $this->configFactory = $configFactory;
         $this->mailManager = $mailManager;
         $this->renderer = $renderer;
+        $this->queueFactory = $queueFactory;
         $this->logger = $loggerFactory->get('omnia');
     }
 
@@ -56,13 +63,30 @@ class EmailService
 
         $params = [
             'subject' => $email->getSubject(),
-            'body' => $htmlBody,
+            'body' => (string) $htmlBody,
             'from_email' => $email->getFromEmail(),
             'from_name' => $email->getFromName(),
         ];
 
-        $this->mailManager->mail($email::getModuleName(), $email::getKey(), $to, 'en', $params);
-        $this->logger->info('Email Send Successfully to @email', ['@email' => $to]);
+        $result = $this->mailManager->mail($email::getModuleName(), $email::getKey(), $to, 'en', $params);
+        if (!empty($result['result'])) {
+            $this->logger->info('Email Send Successfully to @email', ['@email' => $to]);
+        } else {
+            $this->logger->warning('Failed to send email (@key) to @email. Queuing for retry.', [
+                '@key' => $email::getKey(),
+                '@email' => $to,
+            ]);
+
+            $this->queueFactory->get(self::RETRY_QUEUE_NAME)->createItem([
+                'module' => $email::getModuleName(),
+                'key' => $email::getKey(),
+                'to' => $to,
+                'langcode' => 'en',
+                'params' => $params,
+                'attempts' => 1,
+                'retry_after' => time() + self::RETRY_DELAY_SECONDS,
+            ]);
+        }
     }
 
     /**
@@ -82,6 +106,8 @@ class EmailService
 
             $message['from'] = $from;
             $message['headers']['From'] = $from;
+            $message['headers']['Sender'] = $params['from_email'];
+            $message['headers']['Return-Path'] = $params['from_email'];
         }
         $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
         $message['headers']['MIME-Version'] = '1.0';
