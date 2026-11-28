@@ -48,14 +48,7 @@ class EmailService
         }
 
         try {
-            if (method_exists($this->renderer, 'renderInIsolation')) {
-                // Drupal 10.3+
-                $htmlBody = $this->renderer->renderInIsolation($renderArray);
-            } else {
-                // Drupal 9 / <10.3
-                /** @noinspection PhpDeprecationInspection */
-                $htmlBody = $this->renderer->renderPlain($renderArray);
-            }
+            $htmlBody = $this->renderer->renderInIsolation($renderArray);
         } catch (Exception $e) {
             $this->logger->error('Email Send Error: @message', ['@message' => $e->getMessage()]);
             return;

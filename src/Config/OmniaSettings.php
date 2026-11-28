@@ -8,7 +8,7 @@ use Drupal\Core\Config\ImmutableConfig;
 
 class OmniaSettings
 {
-    public const CONFIG_NAME = 'omnia.settings';
+    public const string CONFIG_NAME = 'omnia.settings';
 
     private Config|ImmutableConfig $config;
 

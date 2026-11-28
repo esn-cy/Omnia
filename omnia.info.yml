@@ -1,8 +1,8 @@
 name: 'Omnia'
 type: module
 description: 'An umbrella of services designed to help ESN digitalize its operations.'
-core_version_requirement: ^10 || ^11
-package: Custom
+core_version_requirement: ^10.3 || ^11
+package: Omnia
 configure: omnia.settings
 
 dependencies:
@@ -10,4 +10,4 @@ dependencies:
   - drupal:simple_oauth
   - esn:esn_accounts_api
 
-php: 8.2
+php: 8.3

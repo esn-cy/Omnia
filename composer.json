@@ -22,21 +22,22 @@
     }
   },
   "require": {
-    "esn/esn_accounts_api": "^1.1",
-    "drupal/simple_oauth": "^6.1",
-    "stripe/stripe-php": "^20.1",
-    "firebase/php-jwt": "^7.2",
-    "google/auth": "^1.50",
-    "google/apiclient": "^2.19",
-    "google/apiclient-services": "^v0.456",
-    "pkpass/pkpass": "^2.5.1",
+    "php": "^8.3",
     "ext-fileinfo": "*",
+    "drupal/simple_oauth": "^6.0.10 || ^6.1.4",
+    "esn/esn_accounts_api": "^1.1",
+    "firebase/php-jwt": "^7.0",
+    "google/apiclient": "^2.19",
+    "google/apiclient-services": "~0.350",
+    "pkpass/pkpass": "^2.5.1",
+    "stripe/stripe-php": "^15 || ^16 || ^17 || ^18 || ^19 || ^20 || ^21 || ^22 || ^23",
     "symfony/intl": "^6.4 || ^7.0 || ^8.0"
   },
   "require-dev": {
-    "drupal/core-dev": "^10"
+    "drupal/core-dev": "^10.3 || ^11"
   },
   "config": {
+    "sort-packages": true,
     "allow-plugins": {
       "symfony/runtime": true,
       "drupal/core-composer-scaffold": false,

@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\Exception\NotRegularDirectoryException;
+use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
@@ -225,20 +226,13 @@ class FileServiceBase
         }
 
         try {
-            /** @noinspection PhpFullyQualifiedNameUsageInspection */
-            /** @noinspection PhpUnnecessaryFullyQualifiedNameInspection */
-            /** @noinspection PhpDeprecationInspection */
-            $existsBehavior = class_exists('\Drupal\Core\File\FileExists')
-                ? \Drupal\Core\File\FileExists::Replace // Drupal 10.3+
-                : \Drupal\Core\File\FileSystemInterface::EXISTS_REPLACE; // Drupal 9 / <10.3
-
             $extension = $this->getFileExtension($fileData);
             if (!$extension) {
                 $this->logger->error('File creation error: Unsupported MIME type.');
-                return false;
+                return null;
             }
 
-            $file = $this->fileRepository->writeData($fileData, "$directory/$fileName.$extension", $existsBehavior);
+            $file = $this->fileRepository->writeData($fileData, "$directory/$fileName.$extension", FileExists::Replace);
 
             if ($this->saveFile($file->id(), $moduleName, $entities)) {
                 return $file->id();
@@ -435,14 +429,7 @@ class FileServiceBase
         $filename = $nameInfo['filename'] . '.' . $extension;
 
         try {
-            /** @noinspection PhpFullyQualifiedNameUsageInspection */
-            /** @noinspection PhpUnnecessaryFullyQualifiedNameInspection */
-            /** @noinspection PhpDeprecationInspection */
-            $existsBehavior = class_exists('\Drupal\Core\File\FileExists')
-                ? \Drupal\Core\File\FileExists::Replace // Drupal 10.3+
-                : \Drupal\Core\File\FileSystemInterface::EXISTS_REPLACE; // Drupal 9 / <10.3
-
-            $this->fileSystem->saveData($fileData, $uri, $existsBehavior);
+            $this->fileSystem->saveData($fileData, $uri, FileExists::Replace);
 
             $file->setFileUri($uri);
             $file->setFilename($filename);
