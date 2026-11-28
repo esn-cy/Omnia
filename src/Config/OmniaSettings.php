@@ -2,22 +2,11 @@
 
 namespace Drupal\omnia\Config;
 
-use Drupal\Core\Config\Config;
-use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ImmutableConfig;
-
-class OmniaSettings
+class OmniaSettings extends SettingsBase
 {
-    public const string CONFIG_NAME = 'omnia.settings';
-
-    private Config|ImmutableConfig $config;
-
-    public function __construct(ConfigFactoryInterface $config_factory, bool $editable = false) {
-        if ($editable) {
-            $this->config = $config_factory->getEditable(self::CONFIG_NAME);
-        } else {
-            $this->config = $config_factory->get(self::CONFIG_NAME);
-        }
+    static function getConfigName(): string
+    {
+        return 'omnia.settings';
     }
 
     public function getStripeSwitch(): bool
@@ -209,9 +198,5 @@ class OmniaSettings
     {
         $this->config->set('apple_team_id', $value);
         return $this;
-    }
-
-    public function save(): void {
-        $this->config->save();
     }
 }
