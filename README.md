@@ -7,7 +7,7 @@
 Omnia is an umbrella of services designed to help ESN digitalize its operations. It provides shared functionality,
 utility services, and third-party integrations as a foundational Drupal module.
 
-While it does not provide standalone user-facing features by itself, Omnia acts as a centralized ecosystem that other
+While it does not provide standalone user-facing features by itself, Omnia acts as a centralised ecosystem that other
 ESN Cyprus modules (like the [ESN Membership Manager](https://github.com/esn-cy/ESN-Membership-Manager)) can rely on for
 consistent file handling, email dispatching, and digital wallet integrations.
 

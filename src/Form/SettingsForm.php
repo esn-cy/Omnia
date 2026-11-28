@@ -172,6 +172,7 @@ class SettingsForm extends ConfigFormBase
                 /** @noinspection PhpUnhandledExceptionInspection */
                 $sections = $this->entityTypeManager->getStorage('esn_organisation')->loadByProperties(['type' => 'section', 'country_code' => $nationalOrganisation->getCountryCode()]);
 
+                $sectionNames = [];
                 foreach ($sections as $section) {
                     $sectionNames[$section->id()] = $section->getTitle();
                 }

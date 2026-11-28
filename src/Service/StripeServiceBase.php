@@ -35,7 +35,7 @@ class StripeServiceBase
      *
      * @return ?StripeClient The Stripe client instance, or null if the configuration is missing.
      */
-    private function getClient(): ?StripeClient
+    protected function getClient(): ?StripeClient
     {
         if ($this->client) {
             return $this->client;
