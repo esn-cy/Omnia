@@ -54,7 +54,7 @@ class SettingsForm extends ConfigFormBase
      */
     protected function getEditableConfigNames(): array
     {
-        return [OmniaSettings::CONFIG_NAME];
+        return [OmniaSettings::getConfigName()];
     }
 
     /**

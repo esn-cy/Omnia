@@ -8,15 +8,15 @@ use Drupal\Core\Config\ImmutableConfig;
 
 abstract class SettingsBase
 {
-    abstract static function getConfigName(): string;
+    abstract public static function getConfigName(): string;
 
     protected Config|ImmutableConfig $config;
 
     public function __construct(ConfigFactoryInterface $config_factory, bool $editable = false) {
         if ($editable) {
-            $this->config = $config_factory->getEditable(self::getConfigName());
+            $this->config = $config_factory->getEditable(static::getConfigName());
         } else {
-            $this->config = $config_factory->get(self::getConfigName());
+            $this->config = $config_factory->get(static::getConfigName());
         }
     }
 
