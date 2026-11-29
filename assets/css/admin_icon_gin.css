@@ -1,3 +1,6 @@
-.toolbar .toolbar-bar .icon-omnia-config:before {
+.toolbar .toolbar-bar .icon-omnia-config:before,
+.toolbar-link--omnia-category::before,
+.toolbar-button--icon--omnia-category::before {
+    -webkit-mask-image: url("../images/logo-bw.svg") !important;
     mask-image: url("../images/logo-bw.svg") !important;
 }
