@@ -135,6 +135,17 @@ class OmniaSettings extends SettingsBase
         return $this;
     }
 
+    public function getStripeWebhookSecret(): ?string
+    {
+        return $this->config->get('stripe_webhook_secret');
+    }
+
+    public function setStripeWebhookSecret(string $value): self
+    {
+        $this->config->set('stripe_webhook_secret', $value);
+        return $this;
+    }
+
     public function getGoogleClientEmail(): ?string {
         return $this->config->get('google_client_email') ?? null;
     }

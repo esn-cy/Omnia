@@ -1,3 +1,11 @@
+omnia.stripe_webhook:
+  path: '/omnia/stripe/webhook'
+  defaults:
+    _controller: '\Drupal\omnia\Controller\StripeWebhookController::handleWebhook'
+  requirements:
+    _access: 'TRUE'
+  methods: [ POST ]
+
 omnia.home:
   path: '/admin/omnia'
   defaults:

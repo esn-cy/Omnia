@@ -23,7 +23,7 @@ services:
       - '@logger.factory'
 
   omnia.stripe_service:
-    class: Drupal\omnia\Service\StripeServiceBase
+    class: Drupal\omnia\Service\StripeService
     arguments:
       - '@config.factory'
       - '@logger.factory'

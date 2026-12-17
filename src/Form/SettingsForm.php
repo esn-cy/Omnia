@@ -12,23 +12,29 @@ use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
 use Drupal\esn_accounts_api\Entity\Organisation;
 use Drupal\omnia\Config\OmniaSettings;
+use Drupal\omnia\Event\StripeWebhookEventType;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class SettingsForm extends ConfigFormBase
 {
     protected EntityTypeManagerInterface $entityTypeManager;
+    protected EventDispatcherInterface $eventDispatcher;
 
     public function __construct(
         ConfigFactoryInterface      $configFactory,
         TypedConfigManagerInterface $typedConfigManager,
         EntityTypeManagerInterface  $entityTypeManager,
+        EventDispatcherInterface $eventDispatcher,
     )
     {
         parent::__construct($configFactory, $typedConfigManager);
         $this->entityTypeManager = $entityTypeManager;
+        $this->eventDispatcher = $eventDispatcher;
     }
 
     public static function create(ContainerInterface $container): self
@@ -42,10 +48,14 @@ class SettingsForm extends ConfigFormBase
         /** @var EntityTypeManagerInterface $entityTypeManager */
         $entityTypeManager = $container->get('entity_type.manager');
 
+        /** @var EventDispatcherInterface $eventDispatcher */
+        $eventDispatcher = $container->get('event_dispatcher');
+
         return new static(
             $configFactory,
             $typedConfigManager,
             $entityTypeManager,
+            $eventDispatcher,
         );
     }
 
@@ -244,6 +254,40 @@ class SettingsForm extends ConfigFormBase
             '#required' => $form_state->getValue('switch_stripe') ?? $omniaSettings->getStripeSwitch()
         ];
 
+        $form['stripe']['stripe_webhook_secret'] = [
+            '#type' => 'textfield',
+            '#title' => $this->t('Stripe Webhook Secret'),
+            '#description' => $this->t('Enter the Stripe Webhook Secret.'),
+            '#default_value' => $form_state->getValue('stripe_webhook_secret') ?? $omniaSettings->getStripeWebhookSecret(),
+            '#required' => $form_state->getValue('switch_stripe') ?? $omniaSettings->getStripeSwitch()
+        ];
+
+        $form['stripe']['webhook_url'] = [
+            '#markup' =>
+                '<div class="alert alert-success">' .
+                $this->t(
+                    'The URL you should enter in the Stripe Dashboard is: <strong>@url</strong>',
+                    ['@url' => Url::fromRoute('omnia.stripe_webhook', [], ['absolute' => TRUE])->toString()]) .
+                '</div>',
+        ];
+
+        $requiredEvents = '';
+        foreach (StripeWebhookEventType::cases() as $eventType) {
+            if ($this->eventDispatcher->hasListeners($eventType->value)) {
+                $requiredEvents .= '<li>' . $eventType->value . '</li>';
+            }
+        }
+
+        if (!empty($requiredEvents)) {
+            $form['stripe']['required_events'] = [
+                '#markup' =>
+                    '<div class="alert alert-success">' .
+                    $this->t('You need to select the following events in the Stripe Dashboard') .
+                    '<ul>' . $requiredEvents . '</ul>' .
+                    '</div>',
+            ];
+        }
+
         $form['google'] = [
             '#type' => 'details',
             '#title' => $this->t('Google Settings'),
@@ -365,6 +409,7 @@ class SettingsForm extends ConfigFormBase
             ->setEmailName($form_state->getValue('email_name'))
             ->setEmailFooter($form_state->getValue('email_footer'))
             ->setStripeSecretKey($form_state->getValue('stripe_secret_key'))
+            ->setStripeWebhookSecret($form_state->getValue('stripe_webhook_secret'))
             ->setGoogleIssuerID($form_state->getValue('google_issuer_id'))
             ->setAppleTeamID($form_state->getValue('apple_team_id'));
 
