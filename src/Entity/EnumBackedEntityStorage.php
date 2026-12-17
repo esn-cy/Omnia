@@ -4,33 +4,32 @@ namespace Drupal\omnia\Entity;
 
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 
-class EnumBackedEntityStorage extends SqlContentEntityStorage
-{
-    public function getByUniqueField(FieldEnumInterface $field, string $value): EnumBackedEntityInterface|null
-    {
-        $ids = $this->getQuery()
-            ->accessCheck(FALSE)
-            ->condition($field->value, $value)
-            ->range(0, 1)
-            ->execute();
+class EnumBackedEntityStorage extends SqlContentEntityStorage {
 
-        if (empty($ids)) {
-            return null;
-        }
+  public function getByUniqueField(FieldEnumInterface $field, string $value): EnumBackedEntityInterface|null {
+    $ids = $this->getQuery()
+      ->accessCheck(FALSE)
+      ->condition($field->value, $value)
+      ->range(0, 1)
+      ->execute();
 
-        $entity = $this->load(reset($ids));
-        if (!$entity instanceof EnumBackedEntityInterface) {
-            return null;
-        }
-        return $entity;
+    if (empty($ids)) {
+      return NULL;
     }
 
-    public function countByField(FieldEnumInterface $field, string $value): int
-    {
-        return $this->getQuery()
-            ->accessCheck(FALSE)
-            ->condition($field->value, $value)
-            ->count()
-            ->execute();
+    $entity = $this->load(reset($ids));
+    if (!$entity instanceof EnumBackedEntityInterface) {
+      return NULL;
     }
+    return $entity;
+  }
+
+  public function countByField(FieldEnumInterface $field, string $value): int {
+    return $this->getQuery()
+      ->accessCheck(FALSE)
+      ->condition($field->value, $value)
+      ->count()
+      ->execute();
+  }
+
 }

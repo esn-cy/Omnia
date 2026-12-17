@@ -1,60 +1,60 @@
 {
-  "name": "esn-cy/omnia",
-  "type": "drupal-module",
-  "description": "An umbrella of services designed to help ESN digitalize its operations.",
-  "license": "Apache-2.0",
-  "homepage": "https://github.com/esn-cy/omnia",
-  "readme": "README.md",
-  "support": {
-    "email": "wpa@esncy.org",
-    "issues": "https://github.com/esn-cy/omnia/issues"
-  },
-  "authors" : [
-    {
-      "name": "Andreas Michael",
-      "email": "ateasm03@gmail.com",
-      "role": "Developer"
-    }
-  ],
-  "autoload": {
-    "psr-4": {
-      "Drupal\\omnia\\": "src/"
-    }
-  },
-  "require": {
-    "php": "^8.3",
-    "ext-fileinfo": "*",
-    "drupal/simple_oauth": "^6.0.10 || ^6.1.4",
-    "esn/esn_accounts_api": "^1.1",
-    "firebase/php-jwt": "^7.0",
-    "google/apiclient": "^2.19",
-    "google/apiclient-services": "~0.350",
-    "pkpass/pkpass": "^2.5.1",
-    "stripe/stripe-php": "^15 || ^16 || ^17 || ^18 || ^19 || ^20 || ^21 || ^22 || ^23",
-    "symfony/intl": "^6.4 || ^7.0 || ^8.0"
-  },
-  "require-dev": {
-    "drupal/core-dev": "^10.3 || ^11"
-  },
-  "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "symfony/runtime": true,
-      "drupal/core-composer-scaffold": false,
-      "phpstan/extension-installer": true,
-      "dealerdirect/phpcodesniffer-composer-installer": true,
-      "php-http/discovery": true,
-      "tbachert/spi": true
-    }
-  },
-  "repositories": {
-    "drupal": {
-      "type": "composer",
-      "url": "https://packages.drupal.org/8"
+    "name": "esn-cy/omnia",
+    "type": "drupal-module",
+    "description": "An umbrella of services designed to help ESN digitalize its operations.",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://github.com/esn-cy/omnia",
+    "readme": "README.md",
+    "support": {
+        "email": "wpa@esncy.org",
+        "issues": "https://github.com/esn-cy/omnia/issues"
     },
-    "esn": {
-      "type": "composer",
-      "url": "https://packages.esn.org"
+    "authors": [
+        {
+            "name": "Andreas Michael",
+            "email": "ateasm03@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Drupal\\omnia\\": "src/"
+        }
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-fileinfo": "*",
+        "drupal/simple_oauth": "^6.0.10 || ^6.1.4",
+        "esn/esn_accounts_api": "^1.1",
+        "firebase/php-jwt": "^7.0",
+        "google/apiclient": "^2.19",
+        "google/apiclient-services": "~0.350",
+        "pkpass/pkpass": "^2.5.1",
+        "stripe/stripe-php": "^15 || ^16 || ^17 || ^18 || ^19 || ^20 || ^21 || ^22 || ^23",
+        "symfony/intl": "^6.4 || ^7.0 || ^8.0"
+    },
+    "require-dev": {
+        "drupal/core-dev": "^10.3 || ^11"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/runtime": true,
+            "drupal/core-composer-scaffold": false,
+            "phpstan/extension-installer": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "php-http/discovery": true,
+            "tbachert/spi": true
+        }
+    },
+    "repositories": {
+        "drupal": {
+            "type": "composer",
+            "url": "https://packages.drupal.org/8"
+        },
+        "esn": {
+            "type": "composer",
+            "url": "https://packages.esn.org"
+        }
     }
-  }
 }

@@ -2,212 +2,190 @@
 
 namespace Drupal\omnia\Config;
 
-class OmniaSettings extends SettingsBase
-{
-    static function getConfigName(): string
-    {
-        return 'omnia.settings';
-    }
+class OmniaSettings extends SettingsBase {
 
-    public function getStripeSwitch(): bool
-    {
-        return $this->config->get('switch_stripe') ?? false;
-    }
+  static function getConfigName(): string {
+    return 'omnia.settings';
+  }
 
-    public function setStripeSwitch(bool $value): self
-    {
-        $this->config->set('switch_stripe', $value);
-        return $this;
-    }
+  public function getStripeSwitch(): bool {
+    return $this->config->get('switch_stripe') ?? FALSE;
+  }
 
-    public function getGoogleSwitch(): bool {
-        return $this->config->get('switch_google') ?? false;
-    }
+  public function setStripeSwitch(bool $value): self {
+    $this->config->set('switch_stripe', $value);
+    return $this;
+  }
 
-    public function setGoogleSwitch(bool $value): self {
-        $this->config->set('switch_google', $value);
-        return $this;
-    }
+  public function getGoogleSwitch(): bool {
+    return $this->config->get('switch_google') ?? FALSE;
+  }
 
-    public function getAppleSwitch(): bool {
-        return $this->config->get('switch_apple') ?? false;
-    }
+  public function setGoogleSwitch(bool $value): self {
+    $this->config->set('switch_google', $value);
+    return $this;
+  }
 
-    public function setAppleSwitch(bool $value): self {
-        $this->config->set('switch_apple', $value);
-        return $this;
-    }
+  public function getAppleSwitch(): bool {
+    return $this->config->get('switch_apple') ?? FALSE;
+  }
 
-    public function getNationalOrganisationID(): ?int
-    {
-        return $this->config->get('national_organisation_id');
-    }
+  public function setAppleSwitch(bool $value): self {
+    $this->config->set('switch_apple', $value);
+    return $this;
+  }
 
-    public function setNationalOrganisationID(int $value): self
-    {
-        $this->config->set('national_organisation_id', $value);
-        return $this;
-    }
+  public function getNationalOrganisationID(): ?int {
+    return $this->config->get('national_organisation_id');
+  }
 
-    public function getOrganisationID(): ?int
-    {
-        return $this->config->get('organisation_id');
-    }
+  public function setNationalOrganisationID(int $value): self {
+    $this->config->set('national_organisation_id', $value);
+    return $this;
+  }
 
-    public function setOrganisationID(int $value): self
-    {
-        $this->config->set('organisation_id', $value);
-        return $this;
-    }
+  public function getOrganisationID(): ?int {
+    return $this->config->get('organisation_id');
+  }
 
-    public function getOrganisationName(): ?string
-    {
-        return $this->config->get('organisation_name');
-    }
+  public function setOrganisationID(int $value): self {
+    $this->config->set('organisation_id', $value);
+    return $this;
+  }
 
-    public function setOrganisationName(string $value): self
-    {
-        $this->config->set('organisation_name', $value);
-        return $this;
-    }
+  public function getOrganisationName(): ?string {
+    return $this->config->get('organisation_name');
+  }
 
-    public function getOrganisationLogoURL(): ?string
-    {
-        return $this->config->get('organisation_logo_url');
-    }
+  public function setOrganisationName(string $value): self {
+    $this->config->set('organisation_name', $value);
+    return $this;
+  }
 
-    public function setOrganisationLogoURL(string $value): self
-    {
-        $this->config->set('organisation_logo_url', $value);
-        return $this;
-    }
+  public function getOrganisationLogoURL(): ?string {
+    return $this->config->get('organisation_logo_url');
+  }
 
-    public function getSectionMode(): bool
-    {
-        return $this->config->get('section_mode') ?? false;
-    }
+  public function setOrganisationLogoURL(string $value): self {
+    $this->config->set('organisation_logo_url', $value);
+    return $this;
+  }
 
-    public function setSectionMode(bool $value): self
-    {
-        $this->config->set('section_mode', $value);
-        return $this;
-    }
+  public function getSectionMode(): bool {
+    return $this->config->get('section_mode') ?? FALSE;
+  }
 
-    public function getEmailAddress(): ?string
-    {
-        return $this->config->get('email_address') ?? null;
-    }
+  public function setSectionMode(bool $value): self {
+    $this->config->set('section_mode', $value);
+    return $this;
+  }
 
-    public function setEmailAddress(string $value): self
-    {
-        $this->config->set('email_address', $value);
-        return $this;
-    }
+  public function getEmailAddress(): ?string {
+    return $this->config->get('email_address') ?? NULL;
+  }
 
-    public function getEmailName(): ?string
-    {
-        return $this->config->get('email_name') ?? null;
-    }
+  public function setEmailAddress(string $value): self {
+    $this->config->set('email_address', $value);
+    return $this;
+  }
 
-    public function setEmailName(string $value): self
-    {
-        $this->config->set('email_name', $value);
-        return $this;
-    }
+  public function getEmailName(): ?string {
+    return $this->config->get('email_name') ?? NULL;
+  }
 
-    public function getEmailFooter(): ?string
-    {
-        return $this->config->get('email_footer') ?? null;
-    }
+  public function setEmailName(string $value): self {
+    $this->config->set('email_name', $value);
+    return $this;
+  }
 
-    public function setEmailFooter(string $value): self
-    {
-        $this->config->set('email_footer', $value);
-        return $this;
-    }
+  public function getEmailFooter(): ?string {
+    return $this->config->get('email_footer') ?? NULL;
+  }
 
-    public function getStripeSecretKey(): ?string {
-        return $this->config->get('stripe_secret_key') ?? null;
-    }
+  public function setEmailFooter(string $value): self {
+    $this->config->set('email_footer', $value);
+    return $this;
+  }
 
-    public function setStripeSecretKey(string $value): self {
-        $this->config->set('stripe_secret_key', $value);
-        return $this;
-    }
+  public function getStripeSecretKey(): ?string {
+    return $this->config->get('stripe_secret_key') ?? NULL;
+  }
 
-    public function getStripeWebhookSecret(): ?string
-    {
-        return $this->config->get('stripe_webhook_secret');
-    }
+  public function setStripeSecretKey(string $value): self {
+    $this->config->set('stripe_secret_key', $value);
+    return $this;
+  }
 
-    public function setStripeWebhookSecret(string $value): self
-    {
-        $this->config->set('stripe_webhook_secret', $value);
-        return $this;
-    }
+  public function getStripeWebhookSecret(): ?string {
+    return $this->config->get('stripe_webhook_secret');
+  }
 
-    public function getGoogleClientEmail(): ?string {
-        return $this->config->get('google_client_email') ?? null;
-    }
+  public function setStripeWebhookSecret(string $value): self {
+    $this->config->set('stripe_webhook_secret', $value);
+    return $this;
+  }
 
-    public function setGoogleClientEmail(string $value): self {
-        $this->config->set('google_client_email', $value);
-        return $this;
-    }
+  public function getGoogleClientEmail(): ?string {
+    return $this->config->get('google_client_email') ?? NULL;
+  }
 
-    public function getGooglePrivateKey(): ?string {
-        return $this->config->get('google_private_key') ?? null;
-    }
+  public function setGoogleClientEmail(string $value): self {
+    $this->config->set('google_client_email', $value);
+    return $this;
+  }
 
-    public function setGooglePrivateKey(string $value): self {
-        $this->config->set('google_private_key', $value);
-        return $this;
-    }
+  public function getGooglePrivateKey(): ?string {
+    return $this->config->get('google_private_key') ?? NULL;
+  }
 
-    public function getGooglePrivateKeyID(): ?string {
-        return $this->config->get('google_private_key_id') ?? null;
-    }
+  public function setGooglePrivateKey(string $value): self {
+    $this->config->set('google_private_key', $value);
+    return $this;
+  }
 
-    public function setGooglePrivateKeyID(string $value): self {
-        $this->config->set('google_private_key_id', $value);
-        return $this;
-    }
+  public function getGooglePrivateKeyID(): ?string {
+    return $this->config->get('google_private_key_id') ?? NULL;
+  }
 
-    public function getGoogleProjectID(): ?string {
-        return $this->config->get('google_project_id') ?? null;
-    }
+  public function setGooglePrivateKeyID(string $value): self {
+    $this->config->set('google_private_key_id', $value);
+    return $this;
+  }
 
-    public function setGoogleProjectID(string $value): self {
-        $this->config->set('google_project_id', $value);
-        return $this;
-    }
+  public function getGoogleProjectID(): ?string {
+    return $this->config->get('google_project_id') ?? NULL;
+  }
 
-    public function getGoogleClientID(): ?string {
-        return $this->config->get('google_client_id') ?? null;
-    }
+  public function setGoogleProjectID(string $value): self {
+    $this->config->set('google_project_id', $value);
+    return $this;
+  }
 
-    public function setGoogleClientID(string $value): self {
-        $this->config->set('google_client_id', $value);
-        return $this;
-    }
+  public function getGoogleClientID(): ?string {
+    return $this->config->get('google_client_id') ?? NULL;
+  }
 
-    public function getGoogleIssuerID(): ?string {
-        return $this->config->get('google_issuer_id') ?? null;
-    }
+  public function setGoogleClientID(string $value): self {
+    $this->config->set('google_client_id', $value);
+    return $this;
+  }
 
-    public function setGoogleIssuerID(string $value): self {
-        $this->config->set('google_issuer_id', $value);
-        return $this;
-    }
+  public function getGoogleIssuerID(): ?string {
+    return $this->config->get('google_issuer_id') ?? NULL;
+  }
 
-    public function getAppleTeamID(): ?string
-    {
-        return $this->config->get('apple_team_id') ?? null;
-    }
+  public function setGoogleIssuerID(string $value): self {
+    $this->config->set('google_issuer_id', $value);
+    return $this;
+  }
 
-    public function setAppleTeamID(string $value): self
-    {
-        $this->config->set('apple_team_id', $value);
-        return $this;
-    }
+  public function getAppleTeamID(): ?string {
+    return $this->config->get('apple_team_id') ?? NULL;
+  }
+
+  public function setAppleTeamID(string $value): self {
+    $this->config->set('apple_team_id', $value);
+    return $this;
+  }
+
 }

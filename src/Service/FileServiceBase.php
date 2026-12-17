@@ -27,444 +27,449 @@ use ValueError;
  *
  * Provides utility methods for loading, reading, moving, saving, replacing, and deleting managed files and directories in Drupal.
  */
-class FileServiceBase
-{
-    protected EntityTypeManagerInterface $entityTypeManager;
-    protected FileSystemInterface $fileSystem;
-    protected FileRepositoryInterface $fileRepository;
-    protected DatabaseFileUsageBackend $fileUsage;
-    protected StreamWrapperManagerInterface $streamWrapperManager;
-    protected LoggerChannelInterface $logger;
+class FileServiceBase {
 
-    public function __construct(
-        EntityTypeManagerInterface    $entityTypeManager,
-        FileSystemInterface           $fileSystem,
-        FileRepositoryInterface       $fileRepository,
-        DatabaseFileUsageBackend      $fileUsage,
-        StreamWrapperManagerInterface $streamWrapperManager,
-        LoggerChannelFactoryInterface $loggerFactory
-    )
-    {
-        $this->entityTypeManager = $entityTypeManager;
-        $this->fileSystem = $fileSystem;
-        $this->fileRepository = $fileRepository;
-        $this->fileUsage = $fileUsage;
-        $this->streamWrapperManager = $streamWrapperManager;
-        $this->logger = $loggerFactory->get('omnia');
+  protected EntityTypeManagerInterface $entityTypeManager;
+  protected FileSystemInterface $fileSystem;
+  protected FileRepositoryInterface $fileRepository;
+  protected DatabaseFileUsageBackend $fileUsage;
+  protected StreamWrapperManagerInterface $streamWrapperManager;
+  protected LoggerChannelInterface $logger;
+
+  public function __construct(
+    EntityTypeManagerInterface $entityTypeManager,
+    FileSystemInterface $fileSystem,
+    FileRepositoryInterface $fileRepository,
+    DatabaseFileUsageBackend $fileUsage,
+    StreamWrapperManagerInterface $streamWrapperManager,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    $this->entityTypeManager = $entityTypeManager;
+    $this->fileSystem = $fileSystem;
+    $this->fileRepository = $fileRepository;
+    $this->fileUsage = $fileUsage;
+    $this->streamWrapperManager = $streamWrapperManager;
+    $this->logger = $loggerFactory->get('omnia');
+  }
+
+  /**
+   * Loads a file entity by its ID.
+   *
+   * @param int|string|null $fileID The ID of the file entity to load.
+   *
+   * @return FileInterface|null The loaded file entity, or `null` if it cannot be loaded or is invalid.
+   */
+  private function getFile(int|string|null $fileID): ?FileInterface {
+    if (empty($fileID)) {
+      return NULL;
     }
 
-    /**
-     * Loads a file entity by its ID.
-     *
-     * @param int|string|null $fileID The ID of the file entity to load.
-     *
-     * @return FileInterface|null The loaded file entity, or `null` if it cannot be loaded or is invalid.
-     */
-    private function getFile(int|string|null $fileID): ?FileInterface
-    {
-        if (empty($fileID)) {
-            return null;
-        }
+    try {
+      $file = $this->entityTypeManager->getStorage('file')->load($fileID);
+    }
+    catch (InvalidPluginDefinitionException|PluginNotFoundException $e) {
+      $this->logger->error('File @id access error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
+      return NULL;
+    }
+    if (!$file instanceof FileInterface) {
+      return NULL;
+    }
+    return $file;
+  }
 
-        try {
-            $file = $this->entityTypeManager->getStorage('file')->load($fileID);
-        } catch (InvalidPluginDefinitionException|PluginNotFoundException $e) {
-            $this->logger->error('File @id access error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
-            return null;
-        }
-        if (!$file instanceof FileInterface) {
-            return null;
-        }
-        return $file;
+  /**
+   * Resets the cache for a specific file.
+   *
+   * @param int|string|null $fileID The ID of the file entity to reset.
+   */
+  private function resetFileCache(int|string|null $fileID): void {
+    try {
+      $this->entityTypeManager->getStorage('file')->resetCache([$fileID]);
+    }
+    catch (InvalidPluginDefinitionException|PluginNotFoundException) {
+    }
+  }
+
+  /**
+   * Determines the file extension from the file contents.
+   *
+   * @param string $fileData The file data of which the extension will be determined.
+   */
+  private function getFileExtension(string $fileData): ?string {
+    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
+    $mimeType = $fileInfo->buffer($fileData);
+
+    return match ($mimeType) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'application/pdf' => 'pdf',
+      default => NULL,
+    };
+  }
+
+  /**
+   * Gets the filename of a file.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return string|null The name to the file, or `null` if it can't be determined.
+   */
+  public function getFileName(int|string|null $fileID): ?string {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return NULL;
     }
 
-    /**
-     * Resets the cache for a specific file.
-     *
-     * @param int|string|null $fileID The ID of the file entity to reset.
-     */
-    private function resetFileCache(int|string|null $fileID): void
-    {
-        try {
-            $this->entityTypeManager->getStorage('file')->resetCache([$fileID]);
-        } catch (InvalidPluginDefinitionException|PluginNotFoundException) {
-        }
+    return $file->getFilename();
+  }
+
+  /**
+   * Gets the web-accessible URL for a file.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return string|null The relative URL to the file, or `null` if the file cannot be found.
+   */
+  public function getFileURL(int|string|null $fileID): ?string {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return NULL;
     }
 
-    /**
-     * Determines the file extension from the file contents.
-     *
-     * @param string $fileData The file data of which the extension will be determined.
-     */
-    private function getFileExtension(string $fileData): ?string
-    {
-        $fileInfo = new finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $fileInfo->buffer($fileData);
+    return $file->createFileUrl(FALSE);
+  }
 
-        return match ($mimeType) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'application/pdf' => 'pdf',
-            default => null,
-        };
+  /**
+   * Gets the MIME type of a file.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return string|null The MIME type of the file, or `null` if the file cannot be found.
+   */
+  public function getFileMimeType(int|string|null $fileID): ?string {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return NULL;
     }
 
-    /**
-     * Gets the filename of a file.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return string|null The name to the file, or `null` if it can't be determined.
-     */
-    public function getFileName(int|string|null $fileID): ?string
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return null;
-        }
+    return $file->getMimeType();
+  }
 
-        return $file->getFilename();
+  /**
+   * Checks whether a file entity exists for the given ID.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return bool True if the file exists, false otherwise.
+   */
+  public function fileExists(int|string|null $fileID): bool {
+    $file = $this->getFile($fileID);
+    return !empty($file);
+  }
+
+  /**
+   * Reads and returns the raw contents of a file.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return string|null The file contents, or `null` if the file cannot be read or found.
+   */
+  public function readFile(int|string|null $fileID): ?string {
+    $filePath = $this->getFilePath($fileID);
+    if (empty($filePath)) {
+      return NULL;
     }
 
-    /**
-     * Gets the web-accessible URL for a file.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return string|null The relative URL to the file, or `null` if the file cannot be found.
-     */
-    public function getFileURL(int|string|null $fileID): ?string
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return null;
-        }
+    return file_get_contents($filePath) ?? NULL;
+  }
 
-        return $file->createFileUrl(FALSE);
+  /**
+   * Gets the absolute local filesystem path of a file.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   *
+   * @return string|null  The absolute path to the file, or `null` if the file cannot be found.
+   */
+  public function getFilePath(int|string|null $fileID): ?string {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return NULL;
     }
 
-    /**
-     * Gets the MIME type of a file.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return string|null The MIME type of the file, or `null` if the file cannot be found.
-     */
-    public function getFileMimeType(int|string|null $fileID): ?string
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return null;
-        }
+    return $this->fileSystem->realpath($file->getFileUri());
+  }
 
-        return $file->getMimeType();
+  /**
+   * Creates a file in the filesystem and creates a file entity.
+   *
+   * @param string $fileData The file data to be saved.
+   * @param string $directory The directory to save the file in.
+   * @param string $fileName The name of the created file.
+   * @param ?string $moduleName The name of the module creating the file.
+   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   *
+   * @return string|null  The file ID of the created file, or `null` if the file cannot be created.
+   */
+  protected function createFile(
+    string $fileData,
+    string $directory,
+    string $fileName,
+    ?string $moduleName,
+    ?array $entities,
+  ): ?string {
+    if (!$this->fileSystem->prepareDirectory(
+      $directory,
+      FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS,
+    )) {
+      $this->logger->error('Failed to create or prepare directory: @directory', ['@directory' => $directory]);
+      return NULL;
     }
 
-    /**
-     * Checks whether a file entity exists for the given ID.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return bool True if the file exists, false otherwise.
-     */
-    public function fileExists(int|string|null $fileID): bool
-    {
-        $file = $this->getFile($fileID);
-        return !empty($file);
+    try {
+      $extension = $this->getFileExtension($fileData);
+      if (!$extension) {
+        $this->logger->error('File creation error: Unsupported MIME type.');
+        return NULL;
+      }
+
+      $file = $this->fileRepository->writeData($fileData, "$directory/$fileName.$extension", FileExists::Replace);
+
+      if ($this->saveFile($file->id(), $moduleName, $entities)) {
+        return $file->id();
+      }
+      else {
+        return NULL;
+      }
+    }
+    catch (FileException|ValueError|EntityStorageException $e) {
+      $this->logger->error('File @name creation error: @error', ['@name' => $fileName, '@error' => $e->getMessage()]);
+      return NULL;
+    }
+  }
+
+  /**
+   * Sets a file's status to permanent, saves it, and adds a usage record.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   * @param ?string $moduleName The name of the module saving the file.
+   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   *
+   * @return bool True if the file was successfully saved and marked as used, false otherwise.
+   */
+  protected function saveFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return FALSE;
     }
 
-    /**
-     * Reads and returns the raw contents of a file.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return string|null The file contents, or `null` if the file cannot be read or found.
-     */
-    public function readFile(int|string|null $fileID): ?string
-    {
-        $filePath = $this->getFilePath($fileID);
-        if (empty($filePath)) {
-            return null;
-        }
-
-        return file_get_contents($filePath) ?? null;
+    $file->setPermanent();
+    try {
+      $file->save();
+    }
+    catch (EntityStorageException $e) {
+      $this->logger->error('File @id save error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
+      return FALSE;
     }
 
-    /**
-     * Gets the absolute local filesystem path of a file.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     *
-     * @return string|null  The absolute path to the file, or `null` if the file cannot be found.
-     */
-    public function getFilePath(int|string|null $fileID): ?string
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return null;
-        }
-
-        return $this->fileSystem->realpath($file->getFileUri());
+    if (!empty($moduleName) && !empty($entities)) {
+      foreach ($entities as $type => $id) {
+        $this->fileUsage->add($file, $moduleName, $type, $id);
+      }
     }
 
-    /**
-     * Creates a file in the filesystem and creates a file entity.
-     *
-     * @param string $fileData The file data to be saved.
-     * @param string $directory The directory to save the file in.
-     * @param string $fileName The name of the created file.
-     * @param ?string $moduleName The name of the module creating the file.
-     * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
-     *
-     * @return string|null  The file ID of the created file, or `null` if the file cannot be created.
-     */
-    protected function createFile(string $fileData, string $directory, string $fileName, ?string $moduleName, ?array $entities): ?string
-    {
-        if (!$this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS)) {
-            $this->logger->error('Failed to create or prepare directory: @directory', ['@directory' => $directory]);
-            return null;
-        }
+    return TRUE;
+  }
 
-        try {
-            $extension = $this->getFileExtension($fileData);
-            if (!$extension) {
-                $this->logger->error('File creation error: Unsupported MIME type.');
-                return null;
-            }
-
-            $file = $this->fileRepository->writeData($fileData, "$directory/$fileName.$extension", FileExists::Replace);
-
-            if ($this->saveFile($file->id(), $moduleName, $entities)) {
-                return $file->id();
-            } else {
-                return null;
-            }
-        } catch (FileException|ValueError|EntityStorageException $e) {
-            $this->logger->error('File @name creation error: @error', ['@name' => $fileName, '@error' => $e->getMessage()]);
-            return null;
-        }
+  /**
+   * Deletes a file entity and its associated usage records.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   * @param ?string $moduleName The name of the module deleting the file.
+   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   *
+   * @return bool True if the file was successfully deleted, false otherwise.
+   */
+  protected function deleteFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return FALSE;
     }
 
-    /**
-     * Sets a file's status to permanent, saves it, and adds a usage record.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     * @param ?string $moduleName The name of the module saving the file.
-     * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
-     *
-     * @return bool True if the file was successfully saved and marked as used, false otherwise.
-     */
-    protected function saveFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return false;
+    try {
+      $file->delete();
+      if (!empty($moduleName)) {
+        foreach ($entities as $type => $id) {
+          $this->fileUsage->delete($file, $moduleName, $type, $id, 0);
         }
+      }
+      return TRUE;
+    }
+    catch (Exception $e) {
+      $this->logger->error('File @id delete error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
+      return FALSE;
+    }
+  }
 
-        $file->setPermanent();
-        try {
-            $file->save();
-        } catch (EntityStorageException $e) {
-            $this->logger->error('File @id save error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
-            return false;
-        }
+  private function isPathSafe(string $path): bool {
+    $scheme = StreamWrapperManager::getScheme($path);
 
-        if (!empty($moduleName) && !empty($entities)) {
-            foreach ($entities as $type => $id) {
-                $this->fileUsage->add($file, $moduleName, $type, $id);
-            }
-        }
-
-        return true;
+    if (!$scheme) {
+      return FALSE;
     }
 
-    /**
-     * Deletes a file entity and its associated usage records.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     * @param ?string $moduleName The name of the module deleting the file.
-     * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
-     *
-     * @return bool True if the file was successfully deleted, false otherwise.
-     */
-    protected function deleteFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return false;
-        }
+    $wrapper = $this->streamWrapperManager->getViaScheme($scheme);
 
-        try {
-            $file->delete();
-            if (!empty($moduleName)) {
-                foreach ($entities as $type => $id) {
-                    $this->fileUsage->delete($file, $moduleName, $type, $id, 0);
-                }
-            }
-            return true;
-        } catch (Exception $e) {
-            $this->logger->error('File @id delete error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
-            return false;
-        }
+    return $wrapper instanceof StreamWrapperBase;
+  }
+
+  /**
+   * Checks if a directory is empty.
+   *
+   * @param string $path The URI or path to the directory.
+   *
+   * @return bool True if the directory is empty, false if not.
+   */
+  public function isDirectoryEmpty(string $path): bool {
+    if (!$this->isPathSafe($path)) {
+      return FALSE;
     }
 
-    private function isPathSafe(string $path): bool
-    {
-        $scheme = StreamWrapperManager::getScheme($path);
+    try {
+      $contents = $this->fileSystem->scanDirectory($path, '/.*/', ['recurse' => FALSE]);
 
-        if (!$scheme) {
-            return false;
-        }
+      return empty($contents);
+    }
+    catch (NotRegularDirectoryException) {
+      return FALSE;
+    }
+  }
 
-        $wrapper = $this->streamWrapperManager->getViaScheme($scheme);
+  /**
+   * Recursively deletes a directory from the filesystem.
+   *
+   * Contains a safeguard to prevent deletion of paths not starting with an Omnia scheme.
+   *
+   * @param string $path The URI or path to the directory.
+   *
+   * @return bool True if the directory was deleted, false if the path was restricted.
+   */
+  public function deleteDirectory(string $path): bool {
+    if (!$this->isPathSafe($path)) {
+      return FALSE;
+    }
+    $this->fileSystem->deleteRecursive($path);
+    return TRUE;
+  }
 
-        return $wrapper instanceof StreamWrapperBase;
+  /**
+   * Moves a file to a new directory and optionally renames it.
+   *
+   * @param int|string|null $fileID The ID of the file entity.
+   * @param string $directory The destination directory URI.
+   * @param string|null $renameTo (Optional) The new base filename without the extension.
+   *
+   * @return bool True if the file was moved successfully, false otherwise.
+   */
+  public function moveFile(int|string|null $fileID, string $directory, ?string $renameTo = NULL): bool {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return FALSE;
     }
 
-    /**
-     * Checks if a directory is empty.
-     *
-     * @param string $path The URI or path to the directory.
-     *
-     * @return bool True if the directory is empty, false if not.
-     */
-    public function isDirectoryEmpty(string $path): bool
-    {
-        if (!$this->isPathSafe($path)) {
-            return false;
-        }
-
-        try {
-            $contents = $this->fileSystem->scanDirectory($path, '/.*/', ['recurse' => false]);
-
-            return empty($contents);
-        } catch (NotRegularDirectoryException) {
-            return false;
-        }
+    if (!$this->fileSystem->prepareDirectory(
+      $directory,
+      FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS,
+    )) {
+      $this->logger->error('Failed to create or prepare directory: @directory', ['@directory' => $directory]);
+      return FALSE;
     }
 
-    /**
-     * Recursively deletes a directory from the filesystem.
-     *
-     * Contains a safeguard to prevent deletion of paths not starting with an Omnia scheme.
-     *
-     * @param string $path The URI or path to the directory.
-     *
-     * @return bool True if the directory was deleted, false if the path was restricted.
-     */
-    public function deleteDirectory(string $path): bool
-    {
-        if (!$this->isPathSafe($path)) {
-            return false;
-        }
-        $this->fileSystem->deleteRecursive($path);
-        return true;
+    $filename = $file->getFilename();
+    if ($renameTo) {
+      $extension = pathinfo($filename, PATHINFO_EXTENSION);
+      $filename = $renameTo . '.' . $extension;
+    }
+    try {
+      $this->fileRepository->move($file, $directory . '/' . $filename);
+      $this->resetFileCache($fileID);
+      return TRUE;
+    }
+    catch (EntityStorageException $e) {
+      $this->logger->error('File @id move error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
+      return FALSE;
+    }
+  }
+
+  /**
+   * Replaces the contents of a file with new data.
+   *
+   * Automatically detects the MIME type and extension of the new data.
+   * Updates the file entity's URI, filename, MIME type, and size accordingly.
+   * Replaces the physical file and updates Drupal's file cache.
+   *
+   * @param int|string|null $fileID The ID of the file entity to update.
+   * @param string $fileData The raw binary data to write to the file.
+   *
+   * @return bool True if the file was replaced successfully, false on error or unsupported MIME type.
+   */
+  public function replaceFileData(int|string|null $fileID, string $fileData): bool {
+    $file = $this->getFile($fileID);
+    if (empty($file)) {
+      return FALSE;
     }
 
-    /**
-     * Moves a file to a new directory and optionally renames it.
-     *
-     * @param int|string|null $fileID The ID of the file entity.
-     * @param string $directory The destination directory URI.
-     * @param string|null $renameTo (Optional) The new base filename without the extension.
-     *
-     * @return bool True if the file was moved successfully, false otherwise.
-     */
-    public function moveFile(int|string|null $fileID, string $directory, ?string $renameTo = null): bool
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return false;
-        }
-
-        if (!$this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS)) {
-            $this->logger->error('Failed to create or prepare directory: @directory', ['@directory' => $directory]);
-            return false;
-        }
-
-        $filename = $file->getFilename();
-        if ($renameTo) {
-            $extension = pathinfo($filename, PATHINFO_EXTENSION);
-            $filename = $renameTo . '.' . $extension;
-        }
-        try {
-            $this->fileRepository->move($file, $directory . '/' . $filename);
-            $this->resetFileCache($fileID);
-            return true;
-        } catch (EntityStorageException $e) {
-            $this->logger->error('File @id move error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
-            return false;
-        }
+    $extension = $this->getFileExtension($fileData);
+    if (!$extension) {
+      $this->logger->error('File @id replace data error: Unsupported MIME type.');
+      return FALSE;
     }
 
-    /**
-     * Replaces the contents of a file with new data.
-     *
-     * Automatically detects the MIME type and extension of the new data.
-     * Updates the file entity's URI, filename, MIME type, and size accordingly.
-     * Replaces the physical file and updates Drupal's file cache.
-     *
-     * @param int|string|null $fileID The ID of the file entity to update.
-     * @param string $fileData The raw binary data to write to the file.
-     *
-     * @return bool True if the file was replaced successfully, false on error or unsupported MIME type.
-     */
-    public function replaceFileData(int|string|null $fileID, string $fileData): bool
-    {
-        $file = $this->getFile($fileID);
-        if (empty($file)) {
-            return false;
-        }
+    $currentURI = $file->getFileUri();
+    $pathInfo = pathinfo($currentURI);
+    $nameInfo = pathinfo($file->getFilename());
+    $uri = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.' . $extension;
+    $filename = $nameInfo['filename'] . '.' . $extension;
 
-        $extension = $this->getFileExtension($fileData);
-        if (!$extension) {
-            $this->logger->error('File @id replace data error: Unsupported MIME type.');
-            return false;
-        }
+    try {
+      $this->fileSystem->saveData($fileData, $uri, FileExists::Replace);
 
-        $currentURI = $file->getFileUri();
-        $pathInfo = pathinfo($currentURI);
-        $nameInfo = pathinfo($file->getFilename());
-        $uri = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.' . $extension;
-        $filename = $nameInfo['filename'] . '.' . $extension;
+      $file->setFileUri($uri);
+      $file->setFilename($filename);
+      $file->setMimeType(
+        match ($extension) {
+          'jpg' => 'image/jpeg',
+          'png' => 'image/png',
+          'pdf' => 'application/pdf',
+        },
+      );
+      $file->setSize(strlen($fileData));
+      $file->save();
 
-        try {
-            $this->fileSystem->saveData($fileData, $uri, FileExists::Replace);
+      if ($currentURI !== $uri && file_exists($currentURI)) {
+        $this->fileSystem->delete($currentURI);
+      }
 
-            $file->setFileUri($uri);
-            $file->setFilename($filename);
-            $file->setMimeType(match ($extension) {
-                'jpg' => 'image/jpeg',
-                'png' => 'image/png',
-                'pdf' => 'application/pdf',
-            });
-            $file->setSize(strlen($fileData));
-            $file->save();
+      $this->resetFileCache($fileID);
 
-            if ($currentURI !== $uri && file_exists($currentURI)) {
-                $this->fileSystem->delete($currentURI);
-            }
-
-            $this->resetFileCache($fileID);
-
-            return true;
-        } catch (EntityStorageException $e) {
-            $this->logger->error('File @id replace data error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
-            return false;
-        }
+      return TRUE;
     }
-
-    /**
-     * Generates a path for a temporary file.
-     *
-     * @param string|null $prefix (Optional) A prefix to the temporary filename.
-     * @param string|null $extension (Optional) An extension to append to the filename.
-     *
-     * @return string The absolute path to the generated temporary file.
-     */
-    public function getTemporaryFile(?string $prefix = null, ?string $extension = null): string
-    {
-        $temporaryDirectory = $this->fileSystem->getTempDirectory();
-        return $this->fileSystem->tempnam($temporaryDirectory, $prefix) . $extension;
+    catch (EntityStorageException $e) {
+      $this->logger->error('File @id replace data error: @error', ['@id' => $fileID, '@error' => $e->getMessage()]);
+      return FALSE;
     }
+  }
+
+  /**
+   * Generates a path for a temporary file.
+   *
+   * @param string|null $prefix (Optional) A prefix to the temporary filename.
+   * @param string|null $extension (Optional) An extension to append to the filename.
+   *
+   * @return string The absolute path to the generated temporary file.
+   */
+  public function getTemporaryFile(?string $prefix = NULL, ?string $extension = NULL): string {
+    $temporaryDirectory = $this->fileSystem->getTempDirectory();
+    return $this->fileSystem->tempnam($temporaryDirectory, $prefix) . $extension;
+  }
+
 }

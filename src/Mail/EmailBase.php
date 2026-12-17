@@ -5,57 +5,53 @@ namespace Drupal\omnia\Mail;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\omnia\Config\OmniaSettings;
 
-abstract class EmailBase implements EmailInterface
-{
-    protected ConfigFactoryInterface $configFactory;
+abstract class EmailBase implements EmailInterface {
 
-    /**
-     * {@inheritDoc}
-     */
-    public function inject(
-        ConfigFactoryInterface $configFactory
-    ): void
-    {
-        $this->configFactory = $configFactory;
-    }
+  protected ConfigFactoryInterface $configFactory;
 
-    /**
-     * {@inheritDoc}
-     */
-    public static function getModuleName(): string
-    {
-        return 'omnia';
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public function inject(
+    ConfigFactoryInterface $configFactory,
+  ): void {
+    $this->configFactory = $configFactory;
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getFromEmail(): ?string
-    {
-        $omniaSettings = new OmniaSettings($this->configFactory);
-        return $omniaSettings->getEmailAddress();
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public static function getModuleName(): string {
+    return 'omnia';
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getFromName(): ?string
-    {
-        $omniaSettings = new OmniaSettings($this->configFactory);
-        return $omniaSettings->getEmailName();
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public function getFromEmail(): ?string {
+    $omniaSettings = new OmniaSettings($this->configFactory);
+    return $omniaSettings->getEmailAddress();
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getVariables(): array
-    {
-        $settings = isset($this->configFactory) ? new OmniaSettings($this->configFactory) : null;
+  /**
+   * {@inheritDoc}
+   */
+  public function getFromName(): ?string {
+    $omniaSettings = new OmniaSettings($this->configFactory);
+    return $omniaSettings->getEmailName();
+  }
 
-        return [
-            'logo_location' => $settings ? $settings->getOrganisationLogoURL() : '',
-            'organisation_name' => $settings ? $settings->getOrganisationName() : '',
-            'footer' => $settings ? $settings->getEmailFooter() : '',
-        ];
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public function getVariables(): array {
+    $settings = isset($this->configFactory) ? new OmniaSettings($this->configFactory) : NULL;
+
+    return [
+      'logo_location' => $settings ? $settings->getOrganisationLogoURL() : '',
+      'organisation_name' => $settings ? $settings->getOrganisationName() : '',
+      'footer' => $settings ? $settings->getEmailFooter() : '',
+    ];
+  }
+
 }
