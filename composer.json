@@ -31,7 +31,8 @@
         "google/apiclient-services": "~0.350",
         "pkpass/pkpass": "^2.5.1",
         "stripe/stripe-php": "^15 || ^16 || ^17 || ^18 || ^19 || ^20 || ^21 || ^22 || ^23",
-        "symfony/intl": "^6.4 || ^7.0 || ^8.0"
+        "symfony/intl": "^6.4 || ^7.0 || ^8.0",
+        "ext-intl": "*"
     },
     "require-dev": {
         "drupal/core-dev": "^10.3 || ^11"
