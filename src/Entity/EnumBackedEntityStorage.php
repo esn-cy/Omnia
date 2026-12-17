@@ -4,9 +4,20 @@ namespace Drupal\omnia\Entity;
 
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 
+/**
+ * @template T of EnumBackedEntityInterface
+ *
+ * @method T create(array $values = [])
+ * @method T|null load($id)
+ * @method array<int|string, T> loadByProperties(array $values = [])
+ * @method array<int|string, T> loadMultiple(?array $ids = NULL)
+ */
 class EnumBackedEntityStorage extends SqlContentEntityStorage {
 
-  public function getByUniqueField(FieldEnumInterface $field, string $value): EnumBackedEntityInterface|null {
+  /**
+   * @return T|null
+   */
+  public function getByUniqueField(FieldEnumInterface $field, string $value): ?EnumBackedEntityInterface {
     $ids = $this->getQuery()
       ->accessCheck(FALSE)
       ->condition($field->value, $value)
