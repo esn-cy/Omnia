@@ -3,7 +3,7 @@ omnia.category:
   description: 'Manage Omnia modules.'
   parent: system.admin
   route_name: omnia.home
-  weight: 99
+  weight: 150
   options:
     attributes:
       class:
@@ -14,3 +14,4 @@ omnia.settings:
   description: 'Manage shared Omnia settings.'
   parent: omnia.category
   route_name: omnia.settings
+  weight: -1
