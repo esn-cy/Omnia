@@ -1,3 +1,10 @@
 /vendor
 /.idea
 /composer.lock
+/docs/docs
+/docs/site
+/docs/.wiki
+/docs/.phpdoc/cache
+/docs/.cache
+/docs/phpdoc.phar
+/docs/.zensical.build.toml

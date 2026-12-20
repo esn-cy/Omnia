@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<phpdocumentor
+  configVersion="3"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns="https://www.phpdoc.org"
+  xsi:schemaLocation="https://www.phpdoc.org https://docs.phpdoc.org/latest/phpdoc.xsd"
+>
+  <title>Omnia API</title>
+  <paths>
+    <output>site/api</output>
+    <cache>.phpdoc/cache</cache>
+  </paths>
+  <version number="latest">
+    <api>
+      <source dsn="..">
+        <path>src</path>
+      </source>
+      <output>.</output>
+      <default-package-name>Omnia</default-package-name>
+      <include-source>true</include-source>
+    </api>
+  </version>
+  <setting name="template.color" value="indigo"/>
+</phpdocumentor>
