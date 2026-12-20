@@ -1,4 +1,9 @@
-<?php /** @noinspection PhpUnused */
+<?php
+
+/**
+ * @file
+ * Primary module hooks for the Omnia module.
+ */
 
 use Drupal\omnia\Service\EmailService;
 
@@ -20,8 +25,6 @@ function omnia_element_info_alter(array &$types): void {
 
 /**
  * Implements hook_theme().
- * @throws ReflectionException
- * @noinspection PhpUnusedParameterInspection
  */
 function omnia_theme($existing, $type, $theme, $path): array {
   $emailClasses = [];
@@ -31,7 +34,6 @@ function omnia_theme($existing, $type, $theme, $path): array {
 
 /**
  * Implements hook_mail().
- * @noinspection PhpUnusedParameterInspection
  */
 function omnia_mail($key, &$message, $params): void {
   EmailService::processHookMail($message, $params);

@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Plugin\QueueWorker;
 
@@ -23,12 +23,48 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 )]
 class EmailRetryQueueWorker extends QueueWorkerBase implements ContainerFactoryPluginInterface {
 
+  /**
+   * Maximum number of retry attempts before logging a permanent failure.
+   */
   public const int MAX_ATTEMPTS = 3;
 
+  /**
+   * The Drupal mail manager service.
+   *
+   * @var \Drupal\Core\Mail\MailManagerInterface
+   */
   protected MailManagerInterface $mailManager;
+
+  /**
+   * The Drupal queue factory service.
+   *
+   * @var \Drupal\Core\Queue\QueueFactory
+   */
   protected QueueFactory $queueFactory;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs an EmailRetryQueueWorker object.
+   *
+   * @param array $configuration
+   *   A configuration array containing information about the plugin instance.
+   * @param string $plugin_id
+   *   The plugin ID for the plugin instance.
+   * @param mixed $plugin_definition
+   *   The plugin implementation definition.
+   * @param \Drupal\Core\Mail\MailManagerInterface $mailManager
+   *   The mail manager service.
+   * @param \Drupal\Core\Queue\QueueFactory $queueFactory
+   *   The queue factory service.
+   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
+   *   The Omnia logger channel.
+   */
   public function __construct(
     array $configuration,
     $plugin_id,
@@ -43,6 +79,9 @@ class EmailRetryQueueWorker extends QueueWorkerBase implements ContainerFactoryP
     $this->logger = $logger;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public static function create(
     ContainerInterface $container,
     array $configuration,
@@ -69,7 +108,7 @@ class EmailRetryQueueWorker extends QueueWorkerBase implements ContainerFactoryP
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function processItem($data): void {
     if (!is_array($data) || empty($data['module']) || empty($data['key']) || empty($data['to'])) {

@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Service;
 
@@ -23,19 +23,71 @@ use finfo;
 use ValueError;
 
 /**
- * Service for managing files within the Omnia modules.
+ * Service for managing files within Omnia modules.
  *
- * Provides utility methods for loading, reading, moving, saving, replacing, and deleting managed files and directories in Drupal.
+ * Provides utility methods for loading, reading, moving, saving, replacing, and
+ * deleting managed files and directories in Drupal.
  */
 class FileServiceBase {
 
+  /**
+   * The entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
   protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
+   * The Drupal file system service.
+   *
+   * @var \Drupal\Core\File\FileSystemInterface
+   */
   protected FileSystemInterface $fileSystem;
+
+  /**
+   * The Drupal file repository service.
+   *
+   * @var \Drupal\file\FileRepositoryInterface
+   */
   protected FileRepositoryInterface $fileRepository;
+
+  /**
+   * The Drupal file usage backend service.
+   *
+   * @var \Drupal\file\FileUsage\DatabaseFileUsageBackend
+   */
   protected DatabaseFileUsageBackend $fileUsage;
+
+  /**
+   * The stream wrapper manager service.
+   *
+   * @var \Drupal\Core\StreamWrapper\StreamWrapperManagerInterface
+   */
   protected StreamWrapperManagerInterface $streamWrapperManager;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs a FileServiceBase object.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager service.
+   * @param \Drupal\Core\File\FileSystemInterface $fileSystem
+   *   The file system service.
+   * @param \Drupal\file\FileRepositoryInterface $fileRepository
+   *   The file repository service.
+   * @param \Drupal\file\FileUsage\DatabaseFileUsageBackend $fileUsage
+   *   The file usage service.
+   * @param \Drupal\Core\StreamWrapper\StreamWrapperManagerInterface $streamWrapperManager
+   *   The stream wrapper manager service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     EntityTypeManagerInterface $entityTypeManager,
     FileSystemInterface $fileSystem,
@@ -55,9 +107,11 @@ class FileServiceBase {
   /**
    * Loads a file entity by its ID.
    *
-   * @param int|string|null $fileID The ID of the file entity to load.
+   * @param int|string|null $fileID
+   *   The ID of the file entity to load.
    *
-   * @return FileInterface|null The loaded file entity, or `null` if it cannot be loaded or is invalid.
+   * @return \Drupal\file\FileInterface|null
+   *   The loaded file entity, or NULL if it cannot be loaded or is invalid.
    */
   private function getFile(int|string|null $fileID): ?FileInterface {
     if (empty($fileID)) {
@@ -80,7 +134,8 @@ class FileServiceBase {
   /**
    * Resets the cache for a specific file.
    *
-   * @param int|string|null $fileID The ID of the file entity to reset.
+   * @param int|string|null $fileID
+   *   The ID of the file entity to reset.
    */
   private function resetFileCache(int|string|null $fileID): void {
     try {
@@ -93,7 +148,11 @@ class FileServiceBase {
   /**
    * Determines the file extension from the file contents.
    *
-   * @param string $fileData The file data of which the extension will be determined.
+   * @param string $fileData
+   *   The raw file data whose extension will be determined.
+   *
+   * @return string|null
+   *   The detected file extension (jpg, png, pdf), or NULL if unsupported.
    */
   private function getFileExtension(string $fileData): ?string {
     $fileInfo = new finfo(FILEINFO_MIME_TYPE);
@@ -110,9 +169,11 @@ class FileServiceBase {
   /**
    * Gets the filename of a file.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return string|null The name to the file, or `null` if it can't be determined.
+   * @return string|null
+   *   The filename, or NULL if it cannot be determined.
    */
   public function getFileName(int|string|null $fileID): ?string {
     $file = $this->getFile($fileID);
@@ -126,9 +187,11 @@ class FileServiceBase {
   /**
    * Gets the web-accessible URL for a file.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return string|null The relative URL to the file, or `null` if the file cannot be found.
+   * @return string|null
+   *   The absolute URL to the file, or NULL if the file cannot be found.
    */
   public function getFileURL(int|string|null $fileID): ?string {
     $file = $this->getFile($fileID);
@@ -142,9 +205,11 @@ class FileServiceBase {
   /**
    * Gets the MIME type of a file.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return string|null The MIME type of the file, or `null` if the file cannot be found.
+   * @return string|null
+   *   The MIME type of the file, or NULL if the file cannot be found.
    */
   public function getFileMimeType(int|string|null $fileID): ?string {
     $file = $this->getFile($fileID);
@@ -158,9 +223,11 @@ class FileServiceBase {
   /**
    * Checks whether a file entity exists for the given ID.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return bool True if the file exists, false otherwise.
+   * @return bool
+   *   TRUE if the file exists, FALSE otherwise.
    */
   public function fileExists(int|string|null $fileID): bool {
     $file = $this->getFile($fileID);
@@ -170,9 +237,11 @@ class FileServiceBase {
   /**
    * Reads and returns the raw contents of a file.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return string|null The file contents, or `null` if the file cannot be read or found.
+   * @return string|null
+   *   The file contents, or NULL if the file cannot be read or found.
    */
   public function readFile(int|string|null $fileID): ?string {
     $filePath = $this->getFilePath($fileID);
@@ -186,9 +255,11 @@ class FileServiceBase {
   /**
    * Gets the absolute local filesystem path of a file.
    *
-   * @param int|string|null $fileID The ID of the file entity.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
    *
-   * @return string|null  The absolute path to the file, or `null` if the file cannot be found.
+   * @return string|null
+   *   The absolute path to the file, or NULL if the file cannot be found.
    */
   public function getFilePath(int|string|null $fileID): ?string {
     $file = $this->getFile($fileID);
@@ -202,13 +273,19 @@ class FileServiceBase {
   /**
    * Creates a file in the filesystem and creates a file entity.
    *
-   * @param string $fileData The file data to be saved.
-   * @param string $directory The directory to save the file in.
-   * @param string $fileName The name of the created file.
-   * @param ?string $moduleName The name of the module creating the file.
-   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   * @param string $fileData
+   *   The raw binary file data to save.
+   * @param string $directory
+   *   The destination directory URI.
+   * @param string $fileName
+   *   The base filename (without extension).
+   * @param string|null $moduleName
+   *   The name of the module creating the file.
+   * @param array|null $entities
+   *   An associative array mapping entity types to entity IDs using the file.
    *
-   * @return string|null  The file ID of the created file, or `null` if the file cannot be created.
+   * @return string|null
+   *   The file ID of the created file, or NULL if the file cannot be created.
    */
   protected function createFile(
     string $fileData,
@@ -250,11 +327,16 @@ class FileServiceBase {
   /**
    * Sets a file's status to permanent, saves it, and adds a usage record.
    *
-   * @param int|string|null $fileID The ID of the file entity.
-   * @param ?string $moduleName The name of the module saving the file.
-   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
+   * @param string|null $moduleName
+   *   The name of the module saving the file.
+   * @param array|null $entities
+   *   An associative array mapping entity types to entity IDs using the file.
    *
-   * @return bool True if the file was successfully saved and marked as used, false otherwise.
+   * @return bool
+   *   TRUE if the file was successfully saved and marked as used, FALSE
+   *   otherwise.
    */
   protected function saveFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool {
     $file = $this->getFile($fileID);
@@ -283,11 +365,15 @@ class FileServiceBase {
   /**
    * Deletes a file entity and its associated usage records.
    *
-   * @param int|string|null $fileID The ID of the file entity.
-   * @param ?string $moduleName The name of the module deleting the file.
-   * @param ?array $entities An array containing the entity types and entity IDs of the entites using the file.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
+   * @param string|null $moduleName
+   *   The name of the module deleting the file.
+   * @param array|null $entities
+   *   An associative array mapping entity types to entity IDs using the file.
    *
-   * @return bool True if the file was successfully deleted, false otherwise.
+   * @return bool
+   *   TRUE if the file was successfully deleted, FALSE otherwise.
    */
   protected function deleteFile(int|string|null $fileID, ?string $moduleName, ?array $entities): bool {
     $file = $this->getFile($fileID);
@@ -310,6 +396,15 @@ class FileServiceBase {
     }
   }
 
+  /**
+   * Checks whether a URI belongs to an Omnia StreamWrapperBase scheme.
+   *
+   * @param string $path
+   *   The URI or path to validate.
+   *
+   * @return bool
+   *   TRUE if the URI uses a StreamWrapperBase scheme, FALSE otherwise.
+   */
   private function isPathSafe(string $path): bool {
     $scheme = StreamWrapperManager::getScheme($path);
 
@@ -325,9 +420,11 @@ class FileServiceBase {
   /**
    * Checks if a directory is empty.
    *
-   * @param string $path The URI or path to the directory.
+   * @param string $path
+   *   The URI or path to the directory.
    *
-   * @return bool True if the directory is empty, false if not.
+   * @return bool
+   *   TRUE if the directory is empty, FALSE otherwise.
    */
   public function isDirectoryEmpty(string $path): bool {
     if (!$this->isPathSafe($path)) {
@@ -347,11 +444,14 @@ class FileServiceBase {
   /**
    * Recursively deletes a directory from the filesystem.
    *
-   * Contains a safeguard to prevent deletion of paths not starting with an Omnia scheme.
+   * Contains a safeguard to prevent deletion of paths not starting with an
+   * Omnia stream wrapper scheme.
    *
-   * @param string $path The URI or path to the directory.
+   * @param string $path
+   *   The URI or path to the directory.
    *
-   * @return bool True if the directory was deleted, false if the path was restricted.
+   * @return bool
+   *   TRUE if the directory was deleted, FALSE if the path was restricted.
    */
   public function deleteDirectory(string $path): bool {
     if (!$this->isPathSafe($path)) {
@@ -364,11 +464,15 @@ class FileServiceBase {
   /**
    * Moves a file to a new directory and optionally renames it.
    *
-   * @param int|string|null $fileID The ID of the file entity.
-   * @param string $directory The destination directory URI.
-   * @param string|null $renameTo (Optional) The new base filename without the extension.
+   * @param int|string|null $fileID
+   *   The ID of the file entity.
+   * @param string $directory
+   *   The destination directory URI.
+   * @param string|null $renameTo
+   *   (optional) The new base filename without the extension.
    *
-   * @return bool True if the file was moved successfully, false otherwise.
+   * @return bool
+   *   TRUE if the file was moved successfully, FALSE otherwise.
    */
   public function moveFile(int|string|null $fileID, string $directory, ?string $renameTo = NULL): bool {
     $file = $this->getFile($fileID);
@@ -403,14 +507,18 @@ class FileServiceBase {
   /**
    * Replaces the contents of a file with new data.
    *
-   * Automatically detects the MIME type and extension of the new data.
-   * Updates the file entity's URI, filename, MIME type, and size accordingly.
-   * Replaces the physical file and updates Drupal's file cache.
+   * Automatically detects the MIME type and extension of the new data, updates
+   * the file entity's URI, filename, MIME type, and size, replaces the physical
+   * file, and resets Drupal's file cache.
    *
-   * @param int|string|null $fileID The ID of the file entity to update.
-   * @param string $fileData The raw binary data to write to the file.
+   * @param int|string|null $fileID
+   *   The ID of the file entity to update.
+   * @param string $fileData
+   *   The raw binary data to write to the file.
    *
-   * @return bool True if the file was replaced successfully, false on error or unsupported MIME type.
+   * @return bool
+   *   TRUE if the file was replaced successfully, FALSE on error or unsupported
+   *   MIME type.
    */
   public function replaceFileData(int|string|null $fileID, string $fileData): bool {
     $file = $this->getFile($fileID);
@@ -462,10 +570,13 @@ class FileServiceBase {
   /**
    * Generates a path for a temporary file.
    *
-   * @param string|null $prefix (Optional) A prefix to the temporary filename.
-   * @param string|null $extension (Optional) An extension to append to the filename.
+   * @param string|null $prefix
+   *   (optional) A prefix for the temporary filename.
+   * @param string|null $extension
+   *   (optional) An extension to append to the filename.
    *
-   * @return string The absolute path to the generated temporary file.
+   * @return string
+   *   The absolute path to the generated temporary file.
    */
   public function getTemporaryFile(?string $prefix = NULL, ?string $extension = NULL): string {
     $temporaryDirectory = $this->fileSystem->getTempDirectory();

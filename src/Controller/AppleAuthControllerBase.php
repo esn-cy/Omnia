@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Controller;
 
@@ -18,13 +18,51 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use UnexpectedValueException;
 
+/**
+ * Base controller for handling Sign in with Apple OAuth callbacks.
+ */
 abstract class AppleAuthControllerBase extends ControllerBase {
 
+  /**
+   * The HTTP client service.
+   *
+   * @var \GuzzleHttp\ClientInterface
+   */
   protected ClientInterface $httpClient;
+
+  /**
+   * The Drupal site settings service.
+   *
+   * @var \Drupal\Core\Site\Settings
+   */
   protected Settings $settings;
+
+  /**
+   * The default cache backend.
+   *
+   * @var \Drupal\Core\Cache\CacheBackendInterface
+   */
   protected CacheBackendInterface $cache;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs an AppleAuthControllerBase object.
+   *
+   * @param \GuzzleHttp\ClientInterface $httpClient
+   *   The HTTP client service.
+   * @param \Drupal\Core\Site\Settings $settings
+   *   The Drupal site settings service.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
+   *   The default cache backend.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     ClientInterface $httpClient,
     Settings $settings,
@@ -37,6 +75,9 @@ abstract class AppleAuthControllerBase extends ControllerBase {
     $this->logger = $loggerFactory->get('omnia');
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public static function create(ContainerInterface $container): self {
     /** @var ClientInterface $httpClient */
     $httpClient = $container->get('http_client');
@@ -58,12 +99,43 @@ abstract class AppleAuthControllerBase extends ControllerBase {
     );
   }
 
+  /**
+   * Gets the Apple Services ID (OAuth client ID).
+   *
+   * @return string
+   *   The Apple client ID.
+   */
   abstract protected function getClientID(): string;
 
+  /**
+   * Gets the OAuth redirect URI for the current request.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming HTTP request.
+   *
+   * @return string
+   *   The absolute redirect URI.
+   */
   protected function getRedirectURI(Request $request): string {
     return $request->getUriForPath($request->getPathInfo());
   }
 
+  /**
+   * Handles a verified Sign in with Apple authentication response.
+   *
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|string $email
+   *   The verified, lowercase email address from the Apple ID token.
+   * @param array $payload
+   *   The decoded JWT payload, including given_name and family_name on first
+   *   sign-in when provided.
+   * @param array|null $stateData
+   *   The verified stateless state data decoded from the callback.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming HTTP request.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   A redirect response after handling authentication success.
+   */
   abstract protected function onAppleAuthSuccess(
     TranslatableMarkup|string $email,
     array $payload,
@@ -71,6 +143,19 @@ abstract class AppleAuthControllerBase extends ControllerBase {
     Request $request,
   ): RedirectResponse;
 
+  /**
+   * Handles a failed or cancelled Sign in with Apple callback.
+   *
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|string $errorMessage
+   *   A user-facing error message describing the failure.
+   * @param array|null $stateData
+   *   The verified stateless state data, or NULL if state validation failed.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming HTTP request.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   A redirect response after handling authentication failure.
+   */
   abstract protected function onAppleAuthFailure(
     TranslatableMarkup|string $errorMessage,
     ?array $stateData,
@@ -78,7 +163,16 @@ abstract class AppleAuthControllerBase extends ControllerBase {
   ): RedirectResponse;
 
   /**
-   * @throws GuzzleException
+   * Fetches and caches Apple's JSON Web Key Set (JWKS) public keys.
+   *
+   * @param bool $forceRefresh
+   *   (optional) TRUE to bypass the 24-hour cache and fetch fresh keys.
+   *
+   * @return array
+   *   The decoded JWKS array from Apple.
+   *
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Thrown if the HTTP request to Apple's JWKS endpoint fails.
    */
   protected function getApplePublicKeys(bool $forceRefresh = FALSE): array {
     $cid = 'omnia:apple_public_keys';
@@ -94,7 +188,19 @@ abstract class AppleAuthControllerBase extends ControllerBase {
   }
 
   /**
-   * @throws GuzzleException
+   * Verifies an Apple identity token (JWT) against Apple's public keys.
+   *
+   * Automatically refreshes cached keys once if signature verification fails
+   * due to key rotation.
+   *
+   * @param string $idToken
+   *   The raw JWT id_token returned by Apple.
+   *
+   * @return array|null
+   *   The verified JWT claims array, or NULL if verification fails.
+   *
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Thrown if fetching Apple's public keys fails.
    */
   protected function verifyToken(string $idToken): ?array {
     $jwks = $this->getApplePublicKeys();
@@ -133,6 +239,15 @@ abstract class AppleAuthControllerBase extends ControllerBase {
     return $payload;
   }
 
+  /**
+   * Handles the Sign in with Apple POST callback request.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming form_post callback request from Apple.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   The redirect response produced by onAppleAuthSuccess() or onAppleAuthFailure().
+   */
   public function callback(Request $request): RedirectResponse {
     $stateParam = $request->request->get('state');
     if (empty($stateParam)) {

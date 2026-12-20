@@ -1,10 +1,18 @@
 <?php
 
+/**
+ * @file
+ * Install, update, and uninstall functions for the Omnia module.
+ */
+
 use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 
 /**
- * @throws Exception
+ * Creates the default SimpleOAuth consumer for the Omnia Scanner app.
+ *
+ * @throws \Exception
+ *   Thrown when SimpleOAuth consumer storage is inaccessible.
  */
 function omnia_update_10500(): void {
   try {

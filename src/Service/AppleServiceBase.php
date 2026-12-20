@@ -1,22 +1,51 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Service;
 
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
-use Exception;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
 use PKPass\PKPass;
 use PKPass\PKPassException;
 
+/**
+ * Base service for Apple Wallet passes, APNs updates, and Sign in with Apple.
+ */
 class AppleServiceBase {
 
+  /**
+   * The Omnia file service.
+   *
+   * @var \Drupal\omnia\Service\FileServiceBase
+   */
   protected FileServiceBase $fileService;
+
+  /**
+   * The HTTP client service.
+   *
+   * @var \GuzzleHttp\ClientInterface
+   */
   protected ClientInterface $httpClient;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs an AppleServiceBase object.
+   *
+   * @param \Drupal\omnia\Service\FileServiceBase $fileService
+   *   The Omnia file service.
+   * @param \GuzzleHttp\ClientInterface $httpClient
+   *   The HTTP client service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     FileServiceBase $fileService,
     ClientInterface $httpClient,
@@ -27,6 +56,19 @@ class AppleServiceBase {
     $this->logger = $loggerFactory->get('omnia');
   }
 
+  /**
+   * Builds a Sign in with Apple OAuth authorisation URL.
+   *
+   * @param string $clientID
+   *   The Apple Services ID (client ID).
+   * @param string $redirectURI
+   *   The registered callback redirect URI.
+   * @param string|null $state
+   *   (optional) A signed stateless state parameter for CSRF protection.
+   *
+   * @return string
+   *   The Sign in with Apple authorisation URL.
+   */
   protected function getAuthURL(string $clientID, string $redirectURI, ?string $state = NULL): string {
     $params = [
       'client_id' => $clientID,
@@ -44,16 +86,22 @@ class AppleServiceBase {
   }
 
   /**
-   * Creates an Apple Wallet pass.
+   * Creates a signed Apple Wallet .pkpass archive.
    *
-   * @param array $passData An array containing the pass data.
-   * @param array $images An array containing the paths to the images for the pass and their names.
-   * @param string $certificateP12 The P12 certificate string.
-   * @param string $certificatePassword The password for the P12 certificate.
+   * @param array $passData
+   *   An associative array representing the pass.json payload.
+   * @param array $images
+   *   An associative array mapping target filenames in the pass to local paths.
+   * @param string $certificateP12
+   *   The raw P12 certificate string.
+   * @param string $certificatePassword
+   *   The password for the P12 certificate.
    *
-   * @return string|null The created pass data as a string, or null if creation failed.
+   * @return string|null
+   *   The created .pkpass binary data, or NULL if creation failed.
    *
-   * @throws Exception
+   * @throws \Exception
+   *   Thrown if the underlying PKPass builder fails unexpectedly.
    */
   protected function createPass(
     array $passData,
@@ -84,12 +132,17 @@ class AppleServiceBase {
   /**
    * Sends an update notification via Apple Push Notification service (APNs).
    *
-   * @param string $pushToken The device push token.
-   * @param string $passTypeID The pass type ID.
-   * @param string $certificatePEM The PEM certificate string.
-   * @param string $certificatePassword The password for the PEM certificate.
+   * @param string $pushToken
+   *   The device push token.
+   * @param string $passTypeID
+   *   The Apple Pass Type Identifier used as the apns-topic header.
+   * @param string $certificatePEM
+   *   The raw PEM certificate string.
+   * @param string $certificatePassword
+   *   The password for the PEM certificate.
    *
-   * @return bool True if the notification was sent successfully, false otherwise.
+   * @return bool
+   *   TRUE if the notification was sent successfully, FALSE otherwise.
    */
   protected function sendUpdateNotification(
     string $pushToken,

@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Service;
 
@@ -12,20 +12,71 @@ use Drupal\Core\Render\RendererInterface;
 use Drupal\omnia\Mail\EmailInterface;
 use Exception;
 use ReflectionClass;
-use ReflectionException;
 
+/**
+ * Renders and dispatches object-oriented Twig emails with retry queueing.
+ */
 class EmailService {
 
+  /**
+   * Queue name used to store failed emails for retry.
+   */
   public const string RETRY_QUEUE_NAME = 'omnia_email_retry';
 
+  /**
+   * Delay in seconds before retrying a failed email.
+   */
   public const int RETRY_DELAY_SECONDS = 300;
 
+  /**
+   * The Drupal configuration factory service.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
   protected ConfigFactoryInterface $configFactory;
+
+  /**
+   * The Drupal mail manager service.
+   *
+   * @var \Drupal\Core\Mail\MailManagerInterface
+   */
   protected MailManagerInterface $mailManager;
+
+  /**
+   * The Drupal renderer service.
+   *
+   * @var \Drupal\Core\Render\RendererInterface
+   */
   protected RendererInterface $renderer;
+
+  /**
+   * The Drupal queue factory service.
+   *
+   * @var \Drupal\Core\Queue\QueueFactory
+   */
   protected QueueFactory $queueFactory;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs an EmailService object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory service.
+   * @param \Drupal\Core\Mail\MailManagerInterface $mailManager
+   *   The mail manager service.
+   * @param \Drupal\Core\Render\RendererInterface $renderer
+   *   The renderer service.
+   * @param \Drupal\Core\Queue\QueueFactory $queueFactory
+   *   The queue factory service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     MailManagerInterface $mailManager,
@@ -43,8 +94,10 @@ class EmailService {
   /**
    * Renders and dispatches an Email object.
    *
-   * @param string $to The recipient's email address.
-   * @param EmailInterface $email The instantiated Email object containing the payload data.
+   * @param string $to
+   *   The recipient's email address.
+   * @param \Drupal\omnia\Mail\EmailInterface $email
+   *   The instantiated Email object containing the payload data.
    */
   public function send(string $to, EmailInterface $email): void {
     $email->inject($this->configFactory);
@@ -92,13 +145,15 @@ class EmailService {
   }
 
   /**
-   * Helper method to process hook_mail implementations.
+   * Processes hook_mail() implementations for Omnia emails.
    *
-   * Abstracts away all boilerplate for setting 'From' headers, Content-Type, MIME versions, and applying the body
-   * markup.
+   * Abstracts away boilerplate for setting 'From' headers, Content-Type, MIME
+   * versions, and applying the rendered HTML body markup.
    *
-   * @param array $message The message array provided by hook_mail().
-   * @param array $params The parameters array passed to the mail manager.
+   * @param array $message
+   *   The message array provided by hook_mail().
+   * @param array $params
+   *   The parameters array passed to the mail manager.
    */
   public static function processHookMail(array &$message, array $params): void {
     if (!empty($params['from_email'])) {
@@ -122,16 +177,20 @@ class EmailService {
   }
 
   /**
-   * Helper method to dynamically generate hook_theme registries.
+   * Dynamically generates hook_theme() registries for EmailInterface classes.
    *
-   * Uses Reflection to instantiate the provided classes without invoking their strict constructors, mapping their
-   * getVariables() output to empty strings for the theme registry.
+   * Uses Reflection to instantiate the provided classes without invoking their
+   * strict constructors, mapping their getVariables() output to default values
+   * for the theme registry.
    *
-   * @param class-string[] $emailClasses An array of fully qualified class names implementing EmailInterface.
+   * @param class-string[] $emailClasses
+   *   An array of fully qualified class names implementing EmailInterface.
    *
-   * @return array An associative array formatted for hook_theme().
+   * @return array
+   *   An associative array formatted for hook_theme().
    *
-   * @throws ReflectionException If a provided class does not exist.
+   * @throws \ReflectionException
+   *   Thrown if a provided class does not exist.
    */
   public static function processHookTheme(array $emailClasses): array {
     $themes = [];

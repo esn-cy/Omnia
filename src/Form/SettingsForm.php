@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Form;
 
@@ -20,11 +20,37 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+/**
+ * Provides the global administration settings form for Omnia.
+ */
 class SettingsForm extends ConfigFormBase {
 
+  /**
+   * The entity type manager service.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
   protected EntityTypeManagerInterface $entityTypeManager;
+
+  /**
+   * The event dispatcher service.
+   *
+   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
+   */
   protected EventDispatcherInterface $eventDispatcher;
 
+  /**
+   * Constructs a SettingsForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory service.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed configuration manager service.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager service.
+   * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher
+   *   The event dispatcher service.
+   */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     TypedConfigManagerInterface $typedConfigManager,
@@ -36,6 +62,9 @@ class SettingsForm extends ConfigFormBase {
     $this->eventDispatcher = $eventDispatcher;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public static function create(ContainerInterface $container): self {
     /** @var ConfigFactoryInterface $configFactory */
     $configFactory = $container->get('config.factory');
@@ -72,7 +101,7 @@ class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $omniaSettings = new OmniaSettings($this->configFactory);
@@ -353,6 +382,9 @@ class SettingsForm extends ConfigFormBase {
     return parent::buildForm($form, $form_state);
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
 
@@ -386,7 +418,7 @@ class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $omniaSettings = new OmniaSettings($this->configFactory, TRUE);
@@ -444,11 +476,32 @@ class SettingsForm extends ConfigFormBase {
     parent::submitForm($form, $form_state);
   }
 
-  /** @noinspection PhpUnusedParameterInspection */
+  /**
+   * AJAX callback for toggling integration switches.
+   *
+   * @param array $form
+   *   The form render array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   *
+   * @return array
+   *   The updated form render array.
+   */
   public function switchToggle(array $form, FormStateInterface $form_state): array {
     return $form;
   }
 
+  /**
+   * AJAX callback for toggling Section Mode and reloading section options.
+   *
+   * @param array $form
+   *   The form render array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   *
+   * @return \Drupal\Core\Ajax\AjaxResponse
+   *   The AJAX response replacing the section wrapper.
+   */
   public function toggleSectionMode(array $form, FormStateInterface $form_state): AjaxResponse {
     $response = new AjaxResponse();
 

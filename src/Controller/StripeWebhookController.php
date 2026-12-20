@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Controller;
 
@@ -16,12 +16,42 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Handles incoming Stripe webhook requests and dispatches Omnia events.
+ */
 class StripeWebhookController extends ControllerBase {
 
+  /**
+   * The Omnia Stripe service.
+   *
+   * @var \Drupal\omnia\Service\StripeService
+   */
   protected StripeService $stripeService;
+
+  /**
+   * The Symfony event dispatcher service.
+   *
+   * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface
+   */
   protected EventDispatcherInterface $eventDispatcher;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs a StripeWebhookController object.
+   *
+   * @param \Drupal\omnia\Service\StripeService $stripeService
+   *   The Omnia Stripe service.
+   * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher
+   *   The event dispatcher service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     StripeService $stripeService,
     EventDispatcherInterface $eventDispatcher,
@@ -33,7 +63,7 @@ class StripeWebhookController extends ControllerBase {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public static function create(ContainerInterface $container): self {
     /** @var StripeService $stripeService */
@@ -55,10 +85,13 @@ class StripeWebhookController extends ControllerBase {
   /**
    * Handles incoming Stripe webhook POST requests.
    *
-   * @param Request $request The incoming HTTP request from Stripe.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming HTTP request from Stripe.
    *
-   * @return Response  HTTP 200 when handled or safely ignored, 400 on invalid payload/signature, or the failure
-   * status code reported by a subscriber (e.g. 500 for retry).
+   * @return \Symfony\Component\HttpFoundation\Response
+   *   HTTP 200 when handled or safely ignored, 400 on invalid payload or
+   *   signature, or the failure status code reported by a subscriber (e.g. 500
+   *   for retry).
    */
   public function handleWebhook(Request $request): Response {
     try {

@@ -7,7 +7,7 @@ use Drupal\Core\Entity\ContentEntityStorageInterface;
 /**
  * Defines the interface for enum-backed entity storage handlers.
  *
- * @template T of EnumBackedEntityInterface
+ * @template T of \Drupal\omnia\Entity\EnumBackedEntityInterface
  *
  * @method T create(array $values = [])
  * @method T|null load($id)
@@ -19,20 +19,26 @@ interface EnumBackedEntityStorageInterface extends ContentEntityStorageInterface
   /**
    * Loads a single entity matching a unique field value.
    *
-   * @param FieldEnumInterface $field The field enum case.
-   * @param string $value The value to match.
+   * @param \Drupal\omnia\Entity\FieldEnumInterface $field
+   *   The field enum case.
+   * @param string $value
+   *   The value to match.
    *
-   * @return T|null The matching entity, or null if none found.
+   * @return T|null
+   *   The matching entity, or NULL if none found.
    */
   public function getByUniqueField(FieldEnumInterface $field, string $value): ?EnumBackedEntityInterface;
 
   /**
    * Counts entities matching a field value.
    *
-   * @param FieldEnumInterface $field The field enum case.
-   * @param string $value The value to match.
+   * @param \Drupal\omnia\Entity\FieldEnumInterface $field
+   *   The field enum case.
+   * @param string $value
+   *   The value to match.
    *
-   * @return int The number of matching entities.
+   * @return int
+   *   The number of matching entities.
    */
   public function countByField(FieldEnumInterface $field, string $value): int;
 

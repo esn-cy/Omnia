@@ -17,18 +17,44 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 abstract class FileAccessControllerBase extends ControllerBase {
 
-  abstract function schemeName(): string;
+  /**
+   * Gets the stream wrapper scheme name handled by this controller.
+   *
+   * @return string
+   *   The scheme machine name (without '://').
+   */
+  abstract public function schemeName(): string;
 
-  abstract function streamWrapper(): StreamWrapperBase;
+  /**
+   * Gets an instance of the stream wrapper managed by this controller.
+   *
+   * @return \Drupal\omnia\StreamWrapper\StreamWrapperBase
+   *   The stream wrapper instance.
+   */
+  abstract public function streamWrapper(): StreamWrapperBase;
 
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
 
+  /**
+   * Constructs a FileAccessControllerBase object.
+   *
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     LoggerChannelFactoryInterface $loggerFactory,
   ) {
     $this->logger = $loggerFactory->get('omnia');
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public static function create(ContainerInterface $container): self {
     /** @var LoggerChannelFactoryInterface $loggerFactory */
     $loggerFactory = $container->get('logger.factory');
@@ -41,9 +67,16 @@ abstract class FileAccessControllerBase extends ControllerBase {
   /**
    * Downloads a file from the declared scheme.
    *
-   * @param string $path The path relative to the scheme (e.g. omnia://path).
+   * @param string $path
+   *   The path relative to the scheme (e.g. omnia://path).
    *
-   * @return Response
+   * @return \Symfony\Component\HttpFoundation\Response
+   *   The binary file response for the requested file.
+   *
+   * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+   *   Thrown when the requested file does not exist.
+   * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+   *   Thrown when hook_file_download() denies access.
    */
   public function download(string $path): Response {
     $uri = $this->schemeName() . '://' . $path;

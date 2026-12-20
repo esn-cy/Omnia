@@ -1,12 +1,14 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Entity;
 
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 
 /**
- * @template T of EnumBackedEntityInterface
- * @implements EnumBackedEntityStorageInterface<T>
+ * Provides SQL storage helpers for enum-backed content entities.
+ *
+ * @template T of \Drupal\omnia\Entity\EnumBackedEntityInterface
+ * @implements \Drupal\omnia\Entity\EnumBackedEntityStorageInterface<T>
  *
  * @method T create(array $values = [])
  * @method T|null load($id)
@@ -16,7 +18,10 @@ use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 class EnumBackedEntityStorage extends SqlContentEntityStorage implements EnumBackedEntityStorageInterface {
 
   /**
+   * {@inheritDoc}
+   *
    * @return T|null
+   *   The matching entity, or NULL if none found.
    */
   public function getByUniqueField(FieldEnumInterface $field, string $value): ?EnumBackedEntityInterface {
     $ids = $this->getQuery()
@@ -36,6 +41,9 @@ class EnumBackedEntityStorage extends SqlContentEntityStorage implements EnumBac
     return $entity;
   }
 
+  /**
+   * {@inheritDoc}
+   */
   public function countByField(FieldEnumInterface $field, string $value): int {
     return $this->getQuery()
       ->accessCheck(FALSE)

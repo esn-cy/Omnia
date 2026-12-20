@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Entity;
 
@@ -15,11 +15,13 @@ use Drupal\file\FileInterface;
 use Exception;
 use LogicException;
 
+/**
+ * Base class for content entities whose base fields are defined by an enum.
+ */
 abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBackedEntityInterface {
 
   /**
-   * {@inheritdoc}
-   * @noinspection PhpUnreachableStatementInspection
+   * {@inheritDoc}
    */
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
     $fields = parent::baseFieldDefinitions($entity_type);
@@ -28,6 +30,7 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
     $enumClass = static::getFieldEnumClass();
 
     /** @var FieldEnumInterface $field */
+    /** @noinspection PhpUnreachableStatementInspection */
     foreach ($enumClass::cases() as $field) {
       $type = $field->type();
       $fields[$field->value] = BaseFieldDefinition::create($type)
@@ -57,7 +60,7 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public static function storage(
     ?EntityTypeManagerInterface $entityTypeManager = NULL,
@@ -96,11 +99,17 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   /**
    * Resolves the Drupal entity type definition for the called entity class.
    *
-   * Uses the injected EntityTypeManagerInterface directly to avoid static container lookups.
+   * Uses the injected EntityTypeManagerInterface directly to avoid static
+   * container lookups.
    *
-   * @param EntityTypeManagerInterface $entityTypeManager The entity type manager service.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager service.
    *
-   * @return EntityTypeInterface The entity type definition.
+   * @return \Drupal\Core\Entity\EntityTypeInterface
+   *   The entity type definition.
+   *
+   * @throws \LogicException
+   *   Thrown if no entity type definition matches the called class.
    */
   protected static function resolveEntityTypeDefinition(
     EntityTypeManagerInterface $entityTypeManager,
@@ -126,15 +135,18 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   /**
    * Returns the Enum class that defines the fields for this entity.
    *
-   * @return class-string<FieldEnumInterface>
-   * @throws Exception If the child class does not override this method.
+   * @return class-string<\Drupal\omnia\Entity\FieldEnumInterface>
+   *   The fully qualified enum class name.
+   *
+   * @throws \Exception
+   *   Thrown if the child class does not override this method.
    */
   protected static function getFieldEnumClass(): string {
     throw new Exception('The entity class ' . static::class . ' must override the static getFieldEnumClass() method.');
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function setValue(FieldEnumInterface $field, mixed $value): self {
     $this->set($field->value, $value);
@@ -142,7 +154,7 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function setNull(FieldEnumInterface $field): self {
     $this->set($field->value, NULL);
@@ -150,10 +162,13 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   }
 
   /**
-   * Helper to safely retrieve a DrupalDateTime object from a datetime field.
+   * Safely retrieves a DrupalDateTime object from a datetime field.
    *
-   * @param FieldEnumInterface $field The field enum case.
-   * @return DrupalDateTime|null The parsed datetime, or null if empty or invalid.
+   * @param \Drupal\omnia\Entity\FieldEnumInterface $field
+   *   The field enum case.
+   *
+   * @return \Drupal\Core\Datetime\DrupalDateTime|null
+   *   The parsed datetime, or NULL if empty or invalid.
    */
   protected function getDateTimeValue(FieldEnumInterface $field): ?DrupalDateTime {
     if ($value = $this->getValue($field)) {
@@ -171,7 +186,7 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function getValue(FieldEnumInterface $field): mixed {
     $drupalField = $this->get($field->value);
@@ -194,10 +209,13 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
   }
 
   /**
-   * Helper to safely retrieve a referenced File entity.
+   * Safely retrieves a referenced File entity.
    *
-   * @param FieldEnumInterface $field The field enum case.
-   * @return FileInterface|null The referenced file entity, or null if not found or empty.
+   * @param \Drupal\omnia\Entity\FieldEnumInterface $field
+   *   The field enum case.
+   *
+   * @return \Drupal\file\FileInterface|null
+   *   The referenced file entity, or NULL if not found or empty.
    */
   protected function getFile(FieldEnumInterface $field): ?FileInterface {
     $item = $this->get($field->value);

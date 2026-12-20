@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Service;
 
@@ -15,16 +15,57 @@ use Google\Service\Walletobjects\GenericClass;
 use Google\Service\Walletobjects\GenericObject;
 use Google\Service\Walletobjects\LocalizedString;
 use Google\Service\Walletobjects\TranslatedString;
-use GuzzleHttp\Exception\GuzzleException;
 
+/**
+ * Base service for Google Wallet, Google Sheets, and Google OAuth 2.0.
+ */
 class GoogleServiceBase {
 
+  /**
+   * The Drupal configuration factory service.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
   protected ConfigFactoryInterface $configFactory;
+
+  /**
+   * The Omnia file service.
+   *
+   * @var \Drupal\omnia\Service\FileServiceBase
+   */
   protected FileServiceBase $fileService;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
+
+  /**
+   * The lazily initialised Google API client.
+   *
+   * @var \Google\Client|null
+   */
   protected ?GoogleClient $client = NULL;
+
+  /**
+   * The lazily initialised Google Wallet Objects service.
+   *
+   * @var \Google\Service\Walletobjects|null
+   */
   protected ?Walletobjects $walletService = NULL;
 
+  /**
+   * Constructs a GoogleServiceBase object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory service.
+   * @param \Drupal\omnia\Service\FileServiceBase $fileService
+   *   The Omnia file service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     FileServiceBase $fileService,
@@ -36,9 +77,11 @@ class GoogleServiceBase {
   }
 
   /**
-   * Gets the initialised Google client.
+   * Gets the initialised Google API client.
    *
-   * @return ?GoogleClient The Google client instance, or null if the configuration is missing or invalid.
+   * @return \Google\Client|null
+   *   The Google client instance, or NULL if configuration is missing or
+   *   invalid.
    */
   protected function getClient(): ?GoogleClient {
     if ($this->client) {
@@ -88,6 +131,21 @@ class GoogleServiceBase {
     }
   }
 
+  /**
+   * Builds a Google OAuth 2.0 authorisation URL.
+   *
+   * @param string $clientID
+   *   The Google OAuth client ID.
+   * @param string $clientSecret
+   *   The Google OAuth client secret.
+   * @param string $redirectURI
+   *   The registered callback redirect URI.
+   * @param string|null $state
+   *   (optional) A CSRF state token stored in the session.
+   *
+   * @return string
+   *   The Google OAuth authorisation URL.
+   */
   protected function getAuthURL(
     string $clientID,
     string $clientSecret,
@@ -116,11 +174,16 @@ class GoogleServiceBase {
   /**
    * Gets a Google Wallet generic class by its class name.
    *
-   * @param string $className The name of the class to retrieve.
+   * @param string $className
+   *   The suffix name of the class to retrieve.
    *
-   * @return string|null The class ID if found, or null if not found.
+   * @return string|null
+   *   The full class ID if found, or NULL if not found.
    *
-   * @throws Exception
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
+   * @throws \Google\Service\Exception
+   *   Thrown if the Google Wallet API returns an unexpected error.
    */
   protected function getClass(string $className): ?string {
     $client = $this->getClient();
@@ -148,11 +211,14 @@ class GoogleServiceBase {
   /**
    * Creates a new Google Wallet generic class.
    *
-   * @param GenericClass $class The generic class object to create.
+   * @param \Google\Service\Walletobjects\GenericClass $class
+   *   The generic class object to create.
    *
-   * @return string|null The ID of the created class, or null on failure.
+   * @return string|null
+   *   The ID of the created class, or NULL on failure.
    *
    * @throws \Google\Service\Exception
+   *   Thrown if the Google Wallet API request fails.
    */
   protected function createClass(GenericClass $class): ?string {
     $response = $this->walletService->genericclass->insert($class);
@@ -160,13 +226,16 @@ class GoogleServiceBase {
   }
 
   /**
-   * Generates a save-to-wallet link for a given object ID.
+   * Generates a signed save-to-wallet JWT link for a given object ID.
    *
-   * @param string $objectID The ID of the generic object.
+   * @param string $objectID
+   *   The full Google Wallet generic object ID.
    *
-   * @return string The generated JWT link to save the object to Google Wallet.
+   * @return string
+   *   The generated JWT link to save the object to Google Wallet.
    *
-   * @throws Exception
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
    */
   private function getLink(string $objectID): string {
     if (!$this->getClient()) {
@@ -202,13 +271,18 @@ class GoogleServiceBase {
   /**
    * Gets a Google Wallet generic object by its object name.
    *
-   * @param string $objectName The name of the object to retrieve.
+   * @param string $objectName
+   *   The suffix name of the object to retrieve.
    *
-   * @return string|null The save-to-wallet link if the object is found, or null if not found.
+   * @return string|null
+   *   The save-to-wallet link if the object is found, or NULL if not found.
    *
    * @throws \Google\Service\Exception
-   * @throws Exception
-   * @throws GuzzleException
+   *   Thrown if the Google Wallet API returns an unexpected error.
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Thrown if an underlying HTTP transport error occurs.
    */
   protected function getObject(string $objectName): ?string {
     $client = $this->getClient();
@@ -237,12 +311,16 @@ class GoogleServiceBase {
   /**
    * Creates a new Google Wallet generic object.
    *
-   * @param GenericObject $object The generic object to create.
+   * @param \Google\Service\Walletobjects\GenericObject $object
+   *   The generic object to create.
    *
-   * @return string|null The save-to-wallet link for the created object.
+   * @return string|null
+   *   The save-to-wallet link for the created or existing object.
    *
    * @throws \Google\Service\Exception
-   * @throws Exception
+   *   Thrown if the Google Wallet API returns an unexpected error.
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
    */
   protected function createObject(GenericObject $object): ?string {
     try {
@@ -260,12 +338,16 @@ class GoogleServiceBase {
   /**
    * Updates an existing Google Wallet generic object.
    *
-   * @param GenericObject $object The generic object with updated data.
+   * @param \Google\Service\Walletobjects\GenericObject $object
+   *   The generic object with updated data.
    *
-   * @return bool True if the object was updated successfully, false otherwise.
+   * @return bool
+   *   TRUE if the object was updated (or does not exist), FALSE on failure.
    *
-   * @throws GuzzleException
-   * @throws Exception
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Thrown if an underlying HTTP transport error occurs.
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
    */
   protected function updateObject(GenericObject $object): bool {
     $client = $this->getClient();
@@ -292,11 +374,14 @@ class GoogleServiceBase {
   /**
    * Deletes (expires) a Google Wallet generic object.
    *
-   * @param string $objectID The ID of the object to delete.
+   * @param string $objectID
+   *   The full ID of the object to expire.
    *
-   * @return bool True if the object was deleted successfully, false otherwise.
+   * @return bool
+   *   TRUE if the object was expired (or does not exist), FALSE on failure.
    *
-   * @throws Exception
+   * @throws \Exception
+   *   Thrown if Google Service Account credentials are not configured.
    */
   protected function deleteObject(string $objectID): bool {
     $client = $this->getClient();
@@ -334,12 +419,17 @@ class GoogleServiceBase {
   /**
    * Uploads a private image to Google Wallet.
    *
-   * @param string $fileID The ID of the file entity representing the image.
+   * @param string $fileID
+   *   The ID of the Drupal file entity representing the image.
    *
-   * @return string The uploaded private image ID.
+   * @return string
+   *   The uploaded private image ID returned by Google Wallet.
    *
-   * @throws Exception
-   * @throws GuzzleException
+   * @throws \Exception
+   *   Thrown if the image cannot be read, settings are missing, or the upload
+   *   fails.
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Thrown if the HTTP upload request fails.
    */
   protected function uploadPrivateImage(string $fileID): string {
     $mimeType = $this->fileService->getFileMimeType($fileID);

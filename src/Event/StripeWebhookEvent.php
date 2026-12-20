@@ -1,11 +1,5 @@
 <?php
 
-/**
- * @file
- *
- * @noinspection PhpUnused
- */
-
 namespace Drupal\omnia\Event;
 
 use Drupal\omnia\Service\StripeService;
@@ -30,24 +24,40 @@ class StripeWebhookEvent extends EventDispatcher\Event {
 
   /**
    * HTTP status code to return if a subscriber reported a failure.
+   *
+   * @var int|null
    */
   private ?int $responseStatus = NULL;
 
   /**
    * Error message to return if a subscriber reported a failure.
+   *
+   * @var string|null
    */
   private ?string $errorMessage = NULL;
 
   /**
    * The supported Omnia Stripe webhook event type.
+   *
+   * @var \Drupal\omnia\Event\StripeWebhookEventType
    */
   public readonly StripeWebhookEventType $type;
 
   /**
    * The verified Stripe event payload.
+   *
+   * @var \Stripe\Event
    */
   public readonly Stripe\Event $stripeEvent;
 
+  /**
+   * Constructs a StripeWebhookEvent object.
+   *
+   * @param \Drupal\omnia\Event\StripeWebhookEventType $type
+   *   The supported Omnia Stripe webhook event type.
+   * @param \Stripe\Event $stripeEvent
+   *   The verified Stripe event payload.
+   */
   public function __construct(
     StripeWebhookEventType $type,
     Stripe\Event $stripeEvent,
@@ -59,7 +69,9 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Gets the primary Stripe object from the event data payload.
    *
-   * @return StripeObject The Stripe resource associated with this event (e.g. PaymentIntent, Charge, Price).
+   * @return \Stripe\StripeObject
+   *   The Stripe resource associated with this event (e.g. PaymentIntent,
+   *   Charge, Price).
    */
   public function getObject(): StripeObject {
     return $this->stripeEvent->data->object;
@@ -68,9 +80,11 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Retrieves a metadata value from the event's primary Stripe object.
    *
-   * @param string $key The metadata key to look up.
+   * @param string $key
+   *   The metadata key to look up.
    *
-   * @return ?string The metadata value, or null if not present.
+   * @return string|null
+   *   The metadata value, or NULL if not present.
    */
   public function getMetadata(string $key): ?string {
     $object = $this->getObject();
@@ -80,7 +94,8 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Gets the Omnia module machine name recorded in the object's metadata.
    *
-   * @return ?string The module machine name, or null if the object is not tagged.
+   * @return string|null
+   *   The module machine name, or NULL if the object is not tagged.
    */
   public function getSourceModule(): ?string {
     return $this->getMetadata(StripeService::METADATA_MODULE_KEY);
@@ -89,9 +104,11 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Checks whether this event's Stripe object is tagged for the given module.
    *
-   * @param string $module The Drupal module machine name to match against.
+   * @param string $module
+   *   The Drupal module machine name to match against.
    *
-   * @return bool TRUE if the object's metadata matches the given module, FALSE otherwise.
+   * @return bool
+   *   TRUE if the object's metadata matches the given module, FALSE otherwise.
    */
   public function isForModule(string $module): bool {
     return $this->getSourceModule() === $module;
@@ -100,7 +117,8 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Gets the list of modules that marked this event as handled.
    *
-   * @return string[] The module machine names that handled this event.
+   * @return string[]
+   *   The module machine names that handled this event.
    */
   public function getHandledBy(): array {
     return $this->handledBy;
@@ -109,17 +127,21 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Records that a module handled this webhook event.
    *
-   * @param string $module The Drupal module machine name that processed the event.
+   * @param string $module
+   *   The Drupal module machine name that processed the event.
    */
   public function markHandled(string $module): void {
     $this->handledBy[] = $module;
   }
 
   /**
-   * Marks webhook processing as failed so the controller returns an error status.
+   * Marks webhook processing as failed so the controller returns an error.
    *
-   * @param string $message A concise error message describing the failure.
-   * @param int $status The HTTP status code to return to Stripe (defaults to 500 so Stripe retries).
+   * @param string $message
+   *   A concise error message describing the failure.
+   * @param int $status
+   *   (optional) The HTTP status code to return to Stripe. Defaults to 500 so
+   *   Stripe retries.
    */
   public function setFailure(string $message, int $status = 500): void {
     $this->errorMessage = $message;
@@ -129,7 +151,8 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Checks whether any subscriber reported a failure.
    *
-   * @return bool TRUE if a 4xx/5xx failure status was recorded, FALSE otherwise.
+   * @return bool
+   *   TRUE if a 4xx/5xx failure status was recorded, FALSE otherwise.
    */
   public function hasFailed(): bool {
     return $this->responseStatus !== NULL && $this->responseStatus >= 400;
@@ -138,7 +161,8 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Gets the HTTP response status code for this event.
    *
-   * @return int The recorded failure status code, or 200 if no failure occurred.
+   * @return int
+   *   The recorded failure status code, or 200 if no failure occurred.
    */
   public function getResponseStatus(): int {
     return $this->responseStatus ?? 200;
@@ -147,7 +171,8 @@ class StripeWebhookEvent extends EventDispatcher\Event {
   /**
    * Gets the recorded failure error message, if any.
    *
-   * @return ?string The error message, or null if no failure occurred.
+   * @return string|null
+   *   The error message, or NULL if no failure occurred.
    */
   public function getErrorMessage(): ?string {
     return $this->errorMessage;

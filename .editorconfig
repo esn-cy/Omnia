@@ -108,6 +108,7 @@ ij_php_method_parameters_right_paren_on_new_line = true
 ij_php_import_sorting = alphabetic
 ij_php_upper_case_boolean_const = true
 ij_php_upper_case_null_const = true
+ij_php_phpdoc_use_fqcn = true
 
 # ==============================================================================
 # CSS / PostCSS / SCSS

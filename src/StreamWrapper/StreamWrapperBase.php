@@ -12,16 +12,39 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  */
 abstract class StreamWrapperBase extends LocalStream {
 
-  abstract function moduleMachineName(): string;
-
-  abstract function moduleFormatedName(): string;
-
-  abstract function isPrivate(): bool;
-
-  static protected array $secureCheckedDirs = [];
+  /**
+   * Gets the machine name of the module owning this stream wrapper.
+   *
+   * @return string
+   *   The module machine name.
+   */
+  abstract public function moduleMachineName(): string;
 
   /**
-   * {@inheritdoc}
+   * Gets the human-readable name of the module owning this stream wrapper.
+   *
+   * @return string
+   *   The formatted module name.
+   */
+  abstract public function moduleFormatedName(): string;
+
+  /**
+   * Determines whether this stream wrapper stores private files.
+   *
+   * @return bool
+   *   TRUE if the storage directory is private, FALSE if public.
+   */
+  abstract public function isPrivate(): bool;
+
+  /**
+   * Tracks directories whose .htaccess protection has already been verified.
+   *
+   * @var array<string, bool>
+   */
+  protected static array $secureCheckedDirs = [];
+
+  /**
+   * {@inheritDoc}
    */
   public function getName(): string|TranslatableMarkup {
     $type = $this->isPrivate() ? 'Private' : 'Public';
@@ -29,7 +52,7 @@ abstract class StreamWrapperBase extends LocalStream {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function getDescription(): string|TranslatableMarkup {
     $type = $this->isPrivate() ? 'private' : 'public';
@@ -54,7 +77,7 @@ abstract class StreamWrapperBase extends LocalStream {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function mkdir($uri, $mode, $options): bool {
     $result = parent::mkdir($uri, $mode, $options);
@@ -65,7 +88,7 @@ abstract class StreamWrapperBase extends LocalStream {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function stream_open($uri, $mode, $options, &$opened_path): bool {
     if ($this->isPrivate() && empty(self::$secureCheckedDirs[$this->getDirectoryPath()])) {
@@ -75,7 +98,7 @@ abstract class StreamWrapperBase extends LocalStream {
   }
 
   /**
-   * {@inheritdoc}
+   * {@inheritDoc}
    */
   public function getDirectoryPath(): string {
     if ($this->isPrivate()) {
@@ -86,6 +109,9 @@ abstract class StreamWrapperBase extends LocalStream {
     return DRUPAL_ROOT . '/' . $sitePath . '/files/' . $this->moduleMachineName() . '_storage';
   }
 
+  /**
+   * {@inheritDoc}
+   */
   abstract public function getExternalUrl(): GeneratedUrl|string;
 
 }

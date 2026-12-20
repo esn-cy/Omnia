@@ -1,4 +1,4 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Service;
 
@@ -11,23 +11,56 @@ use Stripe\Event;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Exception\UnexpectedValueException;
+use Stripe\PaymentIntent;
 use Stripe\PaymentLink;
 use Stripe\Price;
+use Stripe\Product;
+use Stripe\Refund;
 use Stripe\StripeClient;
+use Stripe\Terminal\ConnectionToken;
+use Stripe\Terminal\Location;
 use Stripe\Webhook;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Provides a centralised wrapper around the Stripe PHP SDK.
+ */
 class StripeService {
 
+  /**
+   * The Omnia settings wrapper.
+   *
+   * @var \Drupal\omnia\Config\OmniaSettings
+   */
   protected OmniaSettings $omniaSettings;
+
+  /**
+   * The Omnia logger channel.
+   *
+   * @var \Drupal\Core\Logger\LoggerChannelInterface
+   */
   protected LoggerChannelInterface $logger;
+
+  /**
+   * The lazily initialised Stripe API client.
+   *
+   * @var \Stripe\StripeClient|null
+   */
   protected ?StripeClient $client = NULL;
 
   /**
-   * Metadata key attached to Stripe resources to identify the owning Omnia module.
+   * Metadata key attached to Stripe resources to identify the owning module.
    */
   public const string METADATA_MODULE_KEY = 'omnia_module';
 
+  /**
+   * Constructs a StripeService object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory service.
+   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $loggerFactory
+   *   The logger channel factory service.
+   */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     LoggerChannelFactoryInterface $loggerFactory,
@@ -39,7 +72,9 @@ class StripeService {
   /**
    * Gets the initialised Stripe client.
    *
-   * @return ?StripeClient The Stripe client instance, or null if the Stripe Secret Key was not configured.
+   * @return \Stripe\StripeClient|null
+   *   The Stripe client instance, or NULL if the Stripe Secret Key is not
+   *   configured.
    */
   public function getClient(): ?StripeClient {
     if ($this->client) {
@@ -58,17 +93,22 @@ class StripeService {
   }
 
   /**
-   * Parses a webhook event out of a request.
+   * Parses and verifies a Stripe webhook event from an HTTP request.
    *
-   * @param Request $request The request to be parsed.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming webhook HTTP request.
    *
-   * @return ?Event The event object that was parsed, null if the event couldn't be parsed.
+   * @return \Stripe\Event
+   *   The verified Stripe event object.
    *
-   * @throws Exception It's thrown when the Stripe Webhook Key is not configured.
-   * @throws UnexpectedValueException If Stripe sends an invalid webhook event.
-   * @throws SignatureVerificationException If the webhook signature verification fails.
+   * @throws \Exception
+   *   Thrown when the Stripe Webhook Secret is not configured.
+   * @throws \Stripe\Exception\UnexpectedValueException
+   *   Thrown when Stripe sends an invalid webhook payload.
+   * @throws \Stripe\Exception\SignatureVerificationException
+   *   Thrown when webhook signature verification fails.
    */
-  public function parseWebhookEvent(Request $request): ?Event {
+  public function parseWebhookEvent(Request $request): Event {
     $webhookSecret = $this->omniaSettings->getStripeWebhookSecret();
     if (empty($webhookSecret)) {
       $this->logger->error('Stripe Webhook Key not set in Omnia Settings.');
@@ -89,20 +129,26 @@ class StripeService {
 
 
   /**
-   * Create a Stripe payment link for the given application.
+   * Creates a Stripe payment link tagged with the calling module.
    *
-   * @param array[] $prices An array containing the price IDs and quanitites to be included in the payment link.
-   * @param string $module The module machine name that's calling this function.
-   * @param ?string[] $metadata Optional: An array containing key pairs to be included in the payment link as metadata.
+   * @param array[] $prices
+   *   An array of line items containing price IDs and quantities.
+   * @param string $module
+   *   The machine name of the module creating the payment link.
+   * @param string[]|null $metadata
+   *   (optional) Key-value metadata pairs to attach to the payment link.
    *
-   * @return ?PaymentLink The payment link object that was created, null if creation failed.
+   * @return \Stripe\PaymentLink
+   *   The created Stripe PaymentLink object.
    *
-   * @throws Exception It's thrown when the Stripe Secret Key was not configured in Omnia Settings.
-   * @throws ApiErrorException It's thrown when the Stripe request did not finish successfuly.
+   * @throws \Exception
+   *   Thrown when the Stripe Secret Key is not configured in Omnia Settings.
+   * @throws \Stripe\Exception\ApiErrorException
+   *   Thrown when the Stripe API request fails.
    */
-  public function createPaymentLink(array $prices, string $module, ?array $metadata = NULL): ?PaymentLink {
+  public function createPaymentLink(array $prices, string $module, ?array $metadata = NULL): PaymentLink {
     if (!$this->getClient()) {
-      throw new Exception('Stripe Secret Key not set in the module configuration.');
+      throw new Exception('Stripe Secret Key not set in Omnia Settings.');
     }
 
     $linkParameters = [
@@ -122,16 +168,20 @@ class StripeService {
   /**
    * Disables a Stripe payment link.
    *
-   * @param string $linkID The ID of the link to be disabled.
+   * @param string $linkID
+   *   The ID of the payment link to disable.
    *
-   * @return bool A boolean value indicating if the link disabling was successful.
+   * @return true
+   *   TRUE when the link is successfully disabled.
    *
-   * @throws Exception It's thrown when the Stripe Secret Key was not configured in Omnia Settings.
-   * @throws ApiErrorException It's thrown when the Stripe request did not finish successfuly.
+   * @throws \Exception
+   *   Thrown when the Stripe Secret Key is not configured in Omnia Settings.
+   * @throws \Stripe\Exception\ApiErrorException
+   *   Thrown when the Stripe API request fails.
    */
-  public function disablePaymentLink(string $linkID): bool {
+  public function disablePaymentLink(string $linkID): true {
     if (!$this->getClient()) {
-      throw new Exception('Stripe Secret Key not set in the module configuration.');
+      throw new Exception('Stripe Secret Key not set in Omnia Settings.');
     }
 
     try {
@@ -148,18 +198,22 @@ class StripeService {
   }
 
   /**
-   * Gets price object from a given price ID.
+   * Retrieves a Stripe price object by ID.
    *
-   * @param string $priceID The price ID to be retrieved.
+   * @param string $priceID
+   *   The Stripe price ID to retrieve.
    *
-   * @return ?Price The price object that was retrieved, null if there was a problem retrieving it.
+   * @return \Stripe\Price
+   *   The retrieved Stripe Price object.
    *
-   * @throws Exception It's thrown when the Stripe Secret Key was not configured in Omnia Settings.
-   * @throws ApiErrorException It's thrown when the Stripe request did not finish successfuly.
+   * @throws \Exception
+   *   Thrown when the Stripe Secret Key is not configured in Omnia Settings.
+   * @throws \Stripe\Exception\ApiErrorException
+   *   Thrown when the Stripe API request fails.
    */
-  public function getPrice(string $priceID): ?Price {
+  public function getPrice(string $priceID): Price {
     if (!$this->getClient()) {
-      throw new Exception('Stripe Secret Key not set in the module configuration.');
+      throw new Exception('Stripe Secret Key not set in Omnia Settings.');
     }
 
     try {

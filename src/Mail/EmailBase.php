@@ -1,12 +1,20 @@
-<?php /** @noinspection PhpUnused */
+<?php
 
 namespace Drupal\omnia\Mail;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\omnia\Config\OmniaSettings;
 
+/**
+ * Provides a base email class pre-configured with Omnia's sender and branding.
+ */
 abstract class EmailBase implements EmailInterface {
 
+  /**
+   * The Drupal configuration factory service.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
   protected ConfigFactoryInterface $configFactory;
 
   /**
