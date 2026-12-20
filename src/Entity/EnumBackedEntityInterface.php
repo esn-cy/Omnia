@@ -3,8 +3,22 @@
 namespace Drupal\omnia\Entity;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 
 interface EnumBackedEntityInterface extends ContentEntityInterface {
+
+  /**
+   * Returns the storage handler for this entity type.
+   *
+   * Prefer passing an injected EntityTypeManagerInterface rather than relying on the static container fallback.
+   *
+   * @param EntityTypeManagerInterface|null $entityTypeManager The entity type manager service, or null to fall back to \Drupal::entityTypeManager().
+   *
+   * @return EnumBackedEntityStorageInterface<static>
+   */
+  public static function storage(
+    ?EntityTypeManagerInterface $entityTypeManager = NULL,
+  ): EnumBackedEntityStorageInterface;
 
   /**
    * Generic getter that uses the field Enum.

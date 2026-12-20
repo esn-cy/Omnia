@@ -2,13 +2,18 @@
 
 namespace Drupal\omnia\Entity;
 
+use Drupal;
+use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
+use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\file\FileInterface;
 use Exception;
+use LogicException;
 
 abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBackedEntityInterface {
 
@@ -49,6 +54,73 @@ abstract class EnumBackedEntityBase extends ContentEntityBase implements EnumBac
     }
 
     return $fields;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function storage(
+    ?EntityTypeManagerInterface $entityTypeManager = NULL,
+  ): EnumBackedEntityStorageInterface {
+    $entityTypeManager ??= Drupal::entityTypeManager();
+    $definition = static::resolveEntityTypeDefinition($entityTypeManager);
+    $entityTypeID = $definition->id();
+
+    try {
+      $storage = $entityTypeManager->getStorage($entityTypeID);
+    }
+    catch (InvalidPluginDefinitionException|PluginNotFoundException $e) {
+      throw new LogicException(
+        sprintf('Failed to load storage for entity "%s" (entity type "%s").', static::class, $entityTypeID),
+        0,
+        $e,
+      );
+    }
+
+    $expectedStorage = $definition->getStorageClass();
+    if (!$storage instanceof EnumBackedEntityStorageInterface || ($expectedStorage && !$storage instanceof $expectedStorage)) {
+      throw new LogicException(
+        sprintf(
+          'Storage for entity "%s" must implement "%s" and be an instance of "%s", got "%s".',
+          static::class,
+          EnumBackedEntityStorageInterface::class,
+          $expectedStorage ?: EnumBackedEntityStorageInterface::class,
+          $storage::class,
+        ),
+      );
+    }
+
+    return $storage;
+  }
+
+  /**
+   * Resolves the Drupal entity type definition for the called entity class.
+   *
+   * Uses the injected EntityTypeManagerInterface directly to avoid static container lookups.
+   *
+   * @param EntityTypeManagerInterface $entityTypeManager The entity type manager service.
+   *
+   * @return EntityTypeInterface The entity type definition.
+   */
+  protected static function resolveEntityTypeDefinition(
+    EntityTypeManagerInterface $entityTypeManager,
+  ): EntityTypeInterface {
+    foreach ($entityTypeManager->getDefinitions() as $definition) {
+      if (
+        $definition->getClass() === static::class
+        || (method_exists($definition, 'getDecoratedClasses') && in_array(
+            static::class,
+            $definition->getDecoratedClasses(),
+            TRUE,
+          ))
+      ) {
+        return $definition;
+      }
+    }
+
+    throw new LogicException(
+      sprintf('Could not resolve entity type definition for class "%s".', static::class),
+    );
   }
 
   /**

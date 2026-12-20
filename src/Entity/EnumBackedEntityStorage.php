@@ -6,13 +6,14 @@ use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 
 /**
  * @template T of EnumBackedEntityInterface
+ * @implements EnumBackedEntityStorageInterface<T>
  *
  * @method T create(array $values = [])
  * @method T|null load($id)
  * @method array<int|string, T> loadByProperties(array $values = [])
  * @method array<int|string, T> loadMultiple(?array $ids = NULL)
  */
-class EnumBackedEntityStorage extends SqlContentEntityStorage {
+class EnumBackedEntityStorage extends SqlContentEntityStorage implements EnumBackedEntityStorageInterface {
 
   /**
    * @return T|null

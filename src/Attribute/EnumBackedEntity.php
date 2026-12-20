@@ -34,7 +34,7 @@ class EnumBackedEntity extends ContentEntityType {
       handlers: array_merge(['storage' => EnumBackedEntityStorage::class], $handlers),
       links: $links,
       admin_permission: $adminPermission,
-      base_table: $base_table ?? $id,
+      base_table: $baseTable ?? $id,
     );
   }
 
